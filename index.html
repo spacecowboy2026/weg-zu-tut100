@@ -1,0 +1,1195 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="TUT100">
+<meta name="theme-color" content="#eceee9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e0f0e" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<style>html,body{margin:0}body{font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+</head>
+<body>
+<title>Weg zu TUT100</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..900&family=Public+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: phone app. White cards on a cool gray ground, a fixed four-tab bar at the bottom, a sticky workout clock above it while training. Wide black numerals for the few numbers that matter; cobalt only for progress and the active tab; black for the main button. */
+:root {
+  --bg: #eceee9;
+  --card: #ffffff;
+  --ink: #141513;
+  --muted: #6b6e68;
+  --line: #e4e6e1;
+  --soft: #f4f5f2;
+  --accent: #2d5bff;
+  --accent-soft: #e6ecff;
+  --btn: #141513;
+  --btn-ink: #ffffff;
+  --go: #1f9d55;
+  --hold: #e0a100;
+  --stop: #e0432b;
+  --display: "Archivo", "Arial Black", Arial, sans-serif;
+  --body: "Public Sans", "Helvetica Neue", Arial, sans-serif;
+  --tabbar: 64px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e0f0e; --card: #1a1b19; --ink: #f0f1ed; --muted: #a0a39c; --line: #2b2d29; --soft: #222420;
+    --accent: #7090ff; --accent-soft: #1d2540; --btn: #f0f1ed; --btn-ink: #121311; --go: #3cc479; --hold: #f0b724; --stop: #f2654c;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e0f0e; --card: #1a1b19; --ink: #f0f1ed; --muted: #a0a39c; --line: #2b2d29; --soft: #222420;
+  --accent: #7090ff; --accent-soft: #1d2540; --btn: #f0f1ed; --btn-ink: #121311; --go: #3cc479; --hold: #f0b724; --stop: #f2654c;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+a { color: var(--accent); }
+
+.app { max-width: 520px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 14px calc(var(--tabbar) + 40px + env(safe-area-inset-bottom, 0px)); }
+.view { display: grid; gap: 14px; }
+.view.training { padding-bottom: 92px; }
+
+.top { display: flex; align-items: center; justify-content: space-between; padding: 4px 2px 4px; min-height: 34px; }
+.logo { font-family: var(--display); font-stretch: 125%; font-weight: 900; font-size: 15px; display: flex; gap: 8px; align-items: center; }
+.logo b { background: var(--ink); color: var(--bg); padding: 2px 7px; border-radius: 6px; }
+.saved { font-size: 13px; color: var(--muted); }
+.page-title { font-family: var(--display); font-stretch: 125%; font-weight: 900; font-size: 30px; line-height: 1; margin: 6px 2px 2px; text-transform: uppercase; }
+
+.card { background: var(--card); border-radius: 22px; padding: 20px; display: grid; gap: 14px; }
+.card h2 { font-family: var(--display); font-stretch: 112%; font-weight: 800; font-size: 19px; line-height: 1.15; margin: 0; }
+.card h3 { font-size: 16px; margin: 0; }
+.card p { margin: 0; }
+.small { font-size: 14px; color: var(--muted); }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
+/* hero */
+.kicker { font-size: 14px; font-weight: 600; color: var(--muted); }
+.big { font-family: var(--display); font-stretch: 125%; font-weight: 900; font-size: clamp(38px, 11.5vw, 54px); line-height: 0.92; margin: 0; text-transform: uppercase; overflow-wrap: anywhere; }
+.path { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+.path i { height: 8px; border-radius: 99px; background: var(--line); display: block; }
+.path i.done { background: var(--ink); }
+.path i.now { background: var(--accent); }
+.goal { background: var(--soft); border-radius: 14px; padding: 12px 14px; font-size: 15px; display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+.goal strong { font-family: var(--display); font-stretch: 125%; font-weight: 900; font-size: 18px; white-space: nowrap; }
+
+/* next workout */
+.next { background: var(--ink); color: var(--card); border-radius: 22px; padding: 20px; display: grid; gap: 12px; }
+.next .kicker { color: color-mix(in srgb, var(--card) 65%, transparent); }
+.next h2 { font-family: var(--display); font-stretch: 125%; font-weight: 900; font-size: 26px; line-height: 1; margin: 0; text-transform: uppercase; }
+.next p { margin: 0; color: color-mix(in srgb, var(--card) 80%, transparent); font-size: 15px; }
+.next .go-btn { height: 52px; border-radius: 14px; border: 0; background: var(--card); color: var(--ink); font-weight: 700; font-size: 16px; }
+
+/* answers */
+.answers { display: grid; gap: 8px; }
+.answer { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; border: 1.5px solid var(--line); background: var(--card); border-radius: 16px; padding: 13px 16px; }
+.answer:active { border-color: var(--ink); }
+.answer .dot { width: 18px; height: 18px; border-radius: 50%; background: var(--c); flex: none; }
+.answer b { display: block; font-size: 17px; }
+.answer small { font-size: 14px; color: var(--muted); }
+
+/* week */
+.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; text-align: center; }
+.week div { display: grid; gap: 6px; justify-items: center; font-size: 12px; color: var(--muted); }
+.week i { width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid var(--line); display: block; }
+.week i.s-open { background: var(--ink); border-color: var(--ink); }
+.week i.s-go { background: var(--go); border-color: var(--go); }
+.week i.s-hold { background: var(--hold); border-color: var(--hold); }
+.week i.s-stop { background: var(--stop); border-color: var(--stop); }
+.week .today { color: var(--ink); font-weight: 700; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; color: var(--muted); }
+.legend span { display: inline-flex; gap: 6px; align-items: center; }
+.legend span::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
+
+/* segmented */
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; background: var(--soft); border-radius: 14px; padding: 4px; }
+.seg button { border: 0; background: transparent; border-radius: 11px; padding: 10px 6px; font-size: 14.5px; font-weight: 700; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+.choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.choices button { border: 1.5px solid var(--line); background: var(--card); border-radius: 12px; padding: 11px 8px; font-size: 14px; font-weight: 600; }
+.choices button[aria-pressed="true"] { background: var(--ink); color: var(--card); border-color: var(--ink); }
+.choices.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.mode-info { background: var(--accent-soft); border-radius: 14px; padding: 12px 14px; font-size: 14.5px; display: grid; gap: 4px; }
+.mode-info summary { font-weight: 700; cursor: pointer; list-style: none; display: flex; justify-content: space-between; }
+.mode-info summary::-webkit-details-marker { display: none; }
+.mode-info summary::after { content: "+"; font-weight: 400; color: var(--muted); }
+.mode-info[open] summary::after { content: "−"; }
+.mode-info[open] summary { margin-bottom: 6px; }
+.seg button:disabled { opacity: .4; cursor: default; }
+
+/* stepper */
+.stepper { display: inline-flex; align-items: center; background: var(--soft); border-radius: 999px; padding: 4px; }
+.stepper button { width: 38px; height: 38px; border-radius: 50%; border: 0; background: var(--card); font-size: 20px; font-weight: 600; line-height: 1; display: grid; place-items: center; }
+.stepper input { width: 50px; border: 0; background: transparent; text-align: center; font-family: var(--display); font-stretch: 112%; font-weight: 800; font-size: 19px; font-variant-numeric: tabular-nums; -moz-appearance: textfield; padding: 0; }
+.stepper input::-webkit-outer-spin-button, .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.unit { font-size: 12px; color: var(--muted); }
+
+/* exercise in workout */
+.ex { display: grid; gap: 10px; padding: 14px 0; border-top: 1px solid var(--line); }
+.ex:first-of-type { border-top: 0; padding-top: 2px; }
+.ex .name { font-weight: 700; font-size: 16px; }
+.ex .hint { font-size: 14px; color: var(--muted); }
+.ex .ctl { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.add-set { height: 46px; padding: 0 16px; border-radius: 999px; border: 0; background: var(--ink); color: var(--card); font-weight: 700; font-size: 14.5px; }
+.sets { display: flex; flex-wrap: wrap; gap: 6px; }
+.sets button { border: 0; background: var(--soft); border-radius: 999px; padding: 6px 10px; font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sets button::after { content: " ×"; color: var(--muted); font-weight: 400; }
+.total { font-size: 13.5px; color: var(--muted); }
+
+/* ring */
+.ring-wrap { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 16px; align-items: center; }
+.ring { position: relative; width: 112px; height: 112px; }
+.ring svg { width: 112px; height: 112px; transform: rotate(-90deg); }
+.ring .lbl { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; }
+.ring .lbl b { font-family: var(--display); font-stretch: 125%; font-weight: 900; font-size: 30px; line-height: 1; display: block; }
+.ring .lbl small { font-size: 12px; color: var(--muted); }
+.tempo { font-family: var(--display); font-stretch: 100%; font-weight: 800; font-size: 16px; line-height: 1.25; }
+
+/* clock bar */
+.clock { position: fixed; left: 0; right: 0; bottom: calc(var(--tabbar) + env(safe-area-inset-bottom, 0px)); z-index: 6; padding: 8px max(16px, env(safe-area-inset-right, 0px)) 8px max(16px, env(safe-area-inset-left, 0px)); }
+.clock-inner { max-width: 520px; margin: 0 auto; background: var(--ink); color: var(--card); border-radius: 18px; padding: 10px 10px 10px 16px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; box-shadow: 0 8px 24px rgba(0,0,0,.18); }
+.clock-time { font-family: var(--display); font-stretch: 112%; font-weight: 800; font-size: 24px; line-height: 1; font-variant-numeric: tabular-nums; }
+.clock-sub { font-size: 12.5px; color: color-mix(in srgb, var(--card) 70%, transparent); }
+.clock-bar { height: 4px; border-radius: 99px; background: color-mix(in srgb, var(--card) 20%, transparent); margin-top: 6px; overflow: hidden; }
+.clock-bar i { display: block; height: 100%; background: var(--accent); }
+.clock-btns { display: flex; gap: 6px; }
+.clock-btns button { height: 44px; min-width: 44px; padding: 0 14px; border-radius: 12px; border: 0; background: color-mix(in srgb, var(--card) 16%, transparent); color: var(--card); font-weight: 700; font-size: 14px; }
+.clock-btns button.primary { background: var(--card); color: var(--ink); }
+.rest { color: var(--hold); font-weight: 700; }
+
+.main-btn { width: 100%; height: 54px; border: 0; border-radius: 16px; background: var(--btn); color: var(--btn-ink); font-size: 16.5px; font-weight: 700; }
+.main-btn:disabled { opacity: .45; cursor: default; }
+.ghost-btn { width: 100%; height: 48px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--card); font-weight: 600; font-size: 15px; }
+.text-btn { background: none; border: 0; padding: 0; color: var(--accent); font-weight: 600; font-size: 15px; justify-self: start; }
+.notice { background: var(--soft); border-radius: 14px; padding: 13px 14px; font-size: 15px; }
+.notice.good { display: flex; gap: 10px; }
+.notice.good::before { content: "✓"; color: var(--go); font-weight: 800; }
+.err { color: var(--stop); font-size: 14px; margin: 0; }
+.warn { margin: 0; font-size: 14px; background: color-mix(in srgb, var(--hold) 14%, var(--card)); border-radius: 12px; padding: 10px 12px; }
+.eval { display: grid; gap: 8px; font-size: 15px; }
+.eval p { margin: 0; }
+.multi { display: flex; flex-wrap: wrap; gap: 6px; }
+.multi button { border: 1.5px solid var(--line); background: var(--card); border-radius: 999px; padding: 8px 14px; font-size: 14px; font-weight: 600; }
+.multi button[aria-pressed="true"] { background: var(--ink); color: var(--card); border-color: var(--ink); }
+.coach-card { border: 1.5px solid var(--accent-soft); }
+.ai-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+.coach { display: grid; gap: 10px; font-size: 15px; }
+.coach > b { font-size: 17px; line-height: 1.3; }
+.coach p { margin: 0; }
+.coach ul, .mini ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.coach-note { margin: 0; font-size: 14px; background: var(--accent-soft); border-radius: 12px; padding: 10px 12px; }
+.thinking { color: var(--muted); animation: pulse 1.6s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .thinking { animation: none; } }
+.answer-text { white-space: pre-wrap; margin: 0; font-size: 15px; }
+.key-in { width: 100%; height: 48px; border: 1.5px solid var(--line); border-radius: 12px; padding: 0 12px; font: 15px ui-monospace, Menlo, monospace; background: var(--card); color: var(--ink); }
+.btn-row { display: grid; gap: 8px; }
+.steps-list { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+:root { padding-top: env(safe-area-inset-top, 0px); }
+textarea.ask { font: 15px var(--body); min-height: 80px; background: var(--card); }
+textarea.backup { width: 100%; min-height: 110px; border: 1.5px solid var(--line); border-radius: 12px; padding: 10px; font: 12px ui-monospace, Menlo, monospace; background: var(--soft); color: var(--ink); }
+
+/* lists */
+.list { display: grid; }
+.li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); align-items: center; width: 100%; background: none; border-left: 0; border-right: 0; border-bottom: 0; text-align: left; }
+.li:first-child { border-top: 0; }
+.li .t { font-weight: 600; font-size: 15px; }
+.li .s { font-size: 13.5px; color: var(--muted); }
+.pill { font-size: 12.5px; font-weight: 700; padding: 3px 10px; border-radius: 99px; color: #fff; background: var(--c); white-space: nowrap; }
+.detail { background: var(--soft); border-radius: 14px; padding: 12px 14px; font-size: 14px; display: grid; gap: 8px; margin-bottom: 8px; }
+.danger { color: var(--stop); background: none; border: 0; padding: 0; font-weight: 600; font-size: 14px; justify-self: start; }
+
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.stat { background: var(--soft); border-radius: 14px; padding: 12px; display: grid; gap: 2px; }
+.stat b { font-family: var(--display); font-stretch: 125%; font-weight: 900; font-size: 24px; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.stat span { font-size: 12.5px; color: var(--muted); line-height: 1.25; }
+.chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.chips button { flex: none; border: 1.5px solid var(--line); background: var(--card); border-radius: 999px; padding: 7px 12px; font-size: 13.5px; font-weight: 600; }
+.chips button[aria-pressed="true"] { background: var(--ink); color: var(--card); border-color: var(--ink); }
+.chart { width: 100%; height: auto; display: block; }
+.chart text { fill: var(--muted); font-size: 10px; font-family: var(--body); }
+.cmp { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px 14px; font-size: 14.5px; align-items: baseline; }
+.cmp .h { font-size: 12.5px; color: var(--muted); }
+.cmp .n { font-variant-numeric: tabular-nums; text-align: right; font-weight: 700; }
+
+/* knowledge */
+details.k { background: var(--card); border-radius: 18px; padding: 0 18px; }
+details.k > summary { list-style: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 16px 0; cursor: pointer; }
+details.k > summary::-webkit-details-marker { display: none; }
+details.k > summary::after { content: "+"; font-size: 22px; font-weight: 400; color: var(--muted); line-height: 1; }
+details.k[open] > summary::after { content: "−"; }
+details.k > summary b { font-size: 16.5px; display: block; }
+details.k > summary span { font-size: 13.5px; color: var(--muted); }
+.kbody { padding: 0 0 18px; display: grid; gap: 12px; font-size: 15px; }
+.kbody p { margin: 0; }
+.kbody ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.kbody h4 { margin: 6px 0 0; font-size: 15px; }
+.back { border-left: 3px solid var(--accent); padding-left: 12px; font-size: 14.5px; }
+.back b { display: block; font-size: 12.5px; color: var(--muted); font-weight: 700; }
+.mini { background: var(--soft); border-radius: 12px; padding: 12px; display: grid; gap: 4px; font-size: 14.5px; }
+.tag { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 99px; color: #fff; background: var(--c); }
+.stage { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.stage:first-child { border-top: 0; }
+.stage .no { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-family: var(--display); font-stretch: 112%; font-weight: 800; font-size: 15px; background: var(--soft); color: var(--muted); }
+.stage.done .no { background: var(--ink); color: var(--card); }
+.stage.now .no { background: var(--accent); color: #fff; }
+.confirm { background: var(--soft); border-radius: 14px; padding: 14px; display: grid; gap: 10px; }
+.confirm .btns { display: flex; gap: 8px; }
+.confirm button { flex: 1; height: 44px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--card); font-weight: 600; }
+.confirm button.yes { background: var(--ink); color: var(--card); border-color: var(--ink); }
+.quote { font-size: 18px; line-height: 1.3; font-weight: 600; margin: 0; }
+.foot { font-size: 13px; color: var(--muted); text-align: center; padding: 4px 8px; }
+
+/* tab bar */
+.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 7; background: color-mix(in srgb, var(--card) 94%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-top: 1px solid var(--line); padding: 0 max(8px, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(8px, env(safe-area-inset-left, 0px)); }
+.tabbar nav { max-width: 520px; margin: 0 auto; height: var(--tabbar); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.tabbar a { display: grid; justify-items: center; align-content: center; gap: 3px; text-decoration: none; color: var(--muted); font-size: 11.5px; font-weight: 600; }
+.tabbar svg { width: 24px; height: 24px; }
+.tabbar a[aria-current="page"] { color: var(--accent); }
+.tabbar .live { position: relative; }
+.tabbar .live::after { content: ""; position: absolute; top: -1px; right: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--stop); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="app">
+  <div class="top"><span class="logo"><b>TUT</b>Weg zu 100</span><span class="saved" id="saved"></span></div>
+  <main id="main"></main>
+</div>
+
+<div class="clock" id="clock" hidden>
+  <div class="clock-inner">
+    <div>
+      <div class="clock-time" id="clock-time">00:00</div>
+      <div class="clock-sub" id="clock-sub"></div>
+      <div class="clock-bar"><i id="clock-fill" style="width:0%"></i></div>
+    </div>
+    <div class="clock-btns">
+      <button type="button" id="clock-toggle" class="primary">Start</button>
+    </div>
+  </div>
+</div>
+
+<div class="tabbar">
+  <nav aria-label="Bereiche">
+    <a href="#heute" data-tab="heute"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></svg>Heute</a>
+    <a href="#training" data-tab="training"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5"/></svg><span id="tab-training-lbl">Training</span></a>
+    <a href="#verlauf" data-tab="verlauf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Verlauf</a>
+    <a href="#wissen" data-tab="wissen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg>Wissen</a>
+  </nav>
+</div>
+
+<script>
+(() => {
+  "use strict";
+  // ============ Content ============
+  // Exercise library. hint = how to do it in one or two full sentences. back = what it means for the user's back.
+  const EX = {
+    push:      { name: "Liegestütze", unit: "Wdh.", step: 1, def: 8, hint: "Hände auf einer Tischkante oder den Dip-Griffen, je höher, desto leichter. Der Körper bleibt gerade wie ein Brett." },
+    boxsquat:  { name: "Kniebeuge auf den Stuhl", unit: "Wdh.", step: 1, def: 10, hint: "Setz dich langsam auf einen stabilen Stuhl und steh wieder auf, ohne dich fallen zu lassen. Geh nur so tief, wie der Rücken gerade bleibt." },
+    row:       { name: "Australian Rows", unit: "Wdh.", step: 1, def: 8, hint: "Leg dich unter einen stabilen Tisch oder die Dip-Griffe und zieh die Brust nach oben. Der Po hängt dabei nicht durch." },
+    neg:       { name: "Chin-Up-Negatives", unit: "Wdh.", step: 1, def: 4, hint: "Stell die Stange ganz nach unten. Drück dich mit den Beinen hoch, bis das Kinn über der Stange ist, und lass dich 3–5 Sekunden lang ab." },
+    plank:     { name: "Plank", unit: "Sek.", step: 5, def: 15, hint: "Halte den Unterarmstütz 10–20 Sekunden. Hör auf, bevor die Hüfte nach unten sackt." },
+    dips:      { name: "Dips", unit: "Wdh.", step: 1, def: 6, hint: "Halte den Oberkörper eher aufrecht und geh nur so tief, wie es schmerzfrei bleibt." },
+    pike:      { name: "Pike-Liegestütze", unit: "Wdh.", step: 1, def: 6, hint: "Mach die Übung mit gebeugten Knien, damit kein Zug auf die Rückseite der Beine kommt." },
+    split:     { name: "Split Squat", unit: "Wdh.", step: 1, def: 8, hint: "Ausfallschritt im Stand, langsam runter und hoch. Später kommt der hintere Fuß auf eine Bank." },
+    deadbug:   { name: "Dead Bug", unit: "Wdh.", step: 1, def: 8, hint: "In Rückenlage streckst du abwechselnd einen Arm und das gegenüberliegende Bein aus. Der untere Rücken bleibt am Boden." },
+    bridge:    { name: "Glute Bridge", unit: "Wdh.", step: 1, def: 10, hint: "In Rückenlage hebst du das Becken an, bis Oberkörper und Oberschenkel eine Linie bilden. Spann dabei den Po an." },
+    kneeraise: { name: "Knieheben im Stütz", unit: "Wdh.", step: 1, def: 6, hint: "Stütz dich auf den Dip-Barren und heb die Knie bis 90 Grad. Das Becken rollt dabei noch nicht ein." },
+    boxpistol: { name: "Box Pistol", unit: "Wdh.", step: 1, def: 5, hint: "Setz dich einbeinig auf einen Stuhl oder das Sofa und steh wieder auf. Alle 2–3 Wochen wird die Sitzfläche etwas niedriger." },
+    pullup:    { name: "Klimmzüge", unit: "Wdh.", step: 1, def: 4, hint: "Zieh dich ohne Schwung hoch, das Becken bleibt neutral." },
+    chin:      { name: "Chin-Ups", unit: "Wdh.", step: 1, def: 4, hint: "Klimmzug im Untergriff, ohne Schwung." },
+    wallhs:    { name: "Handstand an der Wand", unit: "Sek.", step: 5, def: 15, hint: "Lauf mit den Füßen die Wand hoch, sodass der Bauch zur Wand zeigt. Nicht mit Schwung hochtreten." },
+    kneechest: { name: "Knie-zur-Brust-Crunches", unit: "Wdh.", step: 1, def: 5, hint: "Im Stütz am Dip-Barren ziehst du die Knie zur Brust. Bei dir nie bis zum totalen Versagen." },
+    hspu:      { name: "Handstand-Liegestütze", unit: "Wdh.", step: 1, def: 3, hint: "An der Wand, Tempo 2 Sekunden hoch und 2 runter." },
+    pistol:    { name: "Pistol Squats", unit: "Wdh.", step: 1, def: 3, hint: "Einbeinige Kniebeuge bis ganz unten. Das freie Bein streckst du erst ganz, wenn Sitzen mit gestreckten Beinen nicht mehr zieht." },
+    calf:      { name: "Wadenheben", unit: "Wdh.", step: 1, def: 15, hint: "Langsam auf die Zehenspitzen und wieder runter." }
+  };
+  const STAGES = [
+    { n: 0, name: "Startwerte", goal: "Einmal messen, dann beginnt Stufe 1.", text: "Du misst einmal, wo du stehst. Dazu machst du wie bisher die Big 3 und gehst zügig spazieren.",
+      circuit: [], single: [], weeks: 0 },
+    { n: 1, name: "Anfänger", goal: "3 Wochen hintereinander nur „Gut“ beim Rücken-Check.", text: "Der angepasste Anfänger-Guide. Jeder Satz endet 2 Wiederholungen bevor gar nichts mehr geht.",
+      circuit: ["push", "boxsquat", "row", "neg", "plank"], single: ["push", "boxsquat", "row", "neg"], weeks: 4 },
+    { n: 2, name: "Grundlage", goal: "4 Wochen ohne „Schlechter“, tiefe Kniebeuge ohne Beschwerden. Danach einmal zum Physio.", text: "Neue Übungen für Bauch und Beine. Dazu täglich sanfte Beugung ohne Last: Katze-Kuh und Kindhaltung.",
+      circuit: ["push", "dips", "pike", "split", "row", "deadbug"], single: ["push", "dips", "pike", "split", "row", "neg", "bridge"], weeks: 8 },
+    { n: 3, name: "Beugung", goal: "Box Pistol auf Kniehöhe mit beiden Beinen, Knieheben im Stütz ohne Beschwerden.", text: "Die Beugung kommt Schritt für Schritt zurück. Du fängst klein an und machst die Sitzhöhe nach und nach niedriger.",
+      circuit: ["pullup", "dips", "kneeraise", "boxpistol", "wallhs"], single: ["pullup", "dips", "chin", "kneeraise", "boxpistol", "pike"], weeks: 12 },
+    { n: 4, name: "TUT100", goal: "100 saubere Wiederholungen in unter 45 Minuten, dann wird das Tempo langsamer.", text: "Daves Split: jeden Tag eine Übung. Bei Bauch und Beinen gehst du trotzdem nie bis zum totalen Versagen.",
+      circuit: ["push", "pullup", "dips", "pistol", "kneechest"], single: ["pullup", "dips", "chin", "kneechest", "hspu", "pistol", "calf"], weeks: 0 }
+  ];
+  const MODES = {
+    tut20: { name: "TUTinfinite20", short: "Zirkel", target: 20, maxMin: 30, perWeek: 3,
+      info: "Ein Zirkel für den ganzen Körper. Du gehst die Übungen der Reihe nach durch, jede bis kurz vor dem Versagen, machst 30 Sekunden Pause und fängst wieder von vorn an, bis 20 Minuten um sind. Wenn du noch Kraft hast, machst du bis 30 Minuten weiter.",
+      when: "Passt, wenn du 3 Tage pro Woche trainierst." },
+    tut50: { name: "TUT50", short: "Eine Übung", target: 50, limitMin: 25, perWeek: 5,
+      info: "Eine Übung, 50 langsame Wiederholungen in 20–30 Minuten, verteilt auf so viele Sätze wie nötig. Zwischen den Sätzen höchstens 30 Sekunden Pause. Schaffst du die 50 in unter 25 Minuten, wird jede Wiederholung beim nächsten Mal eine Sekunde langsamer.",
+      when: "Passt, wenn du 5 Tage pro Woche trainierst. Jeden Tag ist eine andere Übung dran." },
+    tut100: { name: "TUT100", short: "100 Wdh.", target: 100, limitMin: 45, perWeek: 6,
+      info: "Das Zielprogramm: eine Übung pro Tag, 100 Wiederholungen in 45–60 Minuten. Schaffst du die 100 in unter 45 Minuten, wird jede Wiederholung beim nächsten Mal eine Sekunde langsamer, bis 5 Sekunden hoch und 5 runter.",
+      when: "Ab Stufe 4. Bauch- und Beintage zählen bei Dave als Erholungstage für den Oberkörper." }
+  };
+  const TIPS = [
+    ["Jede Wiederholung kontrolliert und stark. Die erste soll aussehen wie die letzte.", "Sobald die Form bröckelt, ist der Satz vorbei. Das schützt deinen Rücken.", "TUT100-Methode, S. 8"],
+    ["Versagen ist mein Freund: 20 bis 30 Mal pro Training ans Limit.", "Hier weichst du bewusst ab. Bei Bauch und Beinen hörst du 2 Wiederholungen vorher auf.", "TUT100-Methode, S. 8"],
+    ["Eine Steigerung um 10 Prozent ist riesig. Aus 20 Minuten werden 22.", "Kleine Schritte sind genau das, was dein Rücken braucht.", "Anfänger-Guide, S. 16"],
+    ["Kein Schwingen und kein Kippen. Das Schlimmste, was passieren kann, ist eine Verletzung.", "Schwung landet bei dir im unteren Rücken.", "Anfänger-Guide, S. 15"],
+    ["Miss nicht in Wochen. Vergleiche nach 3, 6 und 12 Monaten.", "Deine Startwerte sind dafür der Vergleich.", "TUT100-Methode, S. 8"],
+    ["Wähl eine feste Uhrzeit. Zu dieser Zeit tust du etwas Gutes für deinen Körper, ohne Diskussion.", "Bauch- und Beinübungen aber nicht in der ersten Stunde nach dem Aufstehen.", "Anfänger-Guide, S. 11"],
+    ["Schlaf 8 bis 9 Stunden. Brauchst du einen Ruhetag, geh stattdessen 5 bis 10 Kilometer spazieren.", "Gehen ist eine der besten Maßnahmen für die Bandscheibe.", "Anfänger-Guide, S. 7"],
+    ["Negatives bauen die Kraft für den ersten Klimmzug. Daves Frau schaffte nach einem Monat ihren ersten Chin-Up.", "Mit der Stange ganz unten kommst du per Beinhilfe hoch und musst nicht springen.", "TUT100-Methode, S. 11"],
+    ["2 Gramm Eiweiß pro Kilogramm Körpergewicht, egal ob Aufbau oder Diät.", "Das verträgt sich gut mit deinem Rücken.", "Cutting-Strategie, S. 10"],
+    ["Ein starker Core ist das Fundament. Er verdient einen eigenen Tag.", "Bis Stufe 3 sind das bei dir die Big 3.", "TUT100-Methode, S. 14"]
+  ];
+  const CHECK = { go: ["Gut", "var(--go)"], hold: ["Steif", "var(--hold)"], stop: ["Schlechter", "var(--stop)"] };
+
+  // ============ Helpers ============
+  const $ = s => document.querySelector(s);
+  const h = (tag, attrs = {}, ...kids) => {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v == null || v === false) continue;
+      if (k === "text") e.textContent = v; else if (k === "class") e.className = v;
+      else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v === true ? "" : v);
+    }
+    kids.flat().forEach(c => c != null && c !== false && e.append(c));
+    return e;
+  };
+  const iso = d => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); };
+  const today = () => iso(new Date());
+  const parse = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+  const dShort = s => parse(s).toLocaleDateString("de-DE", { weekday: "short", day: "numeric", month: "numeric" });
+  const daysSince = s => Math.round((parse(today()) - parse(s)) / 86400000);
+  const mmss = ms => { const t = Math.max(0, Math.floor(ms / 1000)); return String(Math.floor(t / 60)).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0"); };
+  const sum = a => (a || []).reduce((x, y) => x + (Number(y) || 0), 0);
+  const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+
+  // ============ State ============
+  const S = { sessions: [], measures: [], meta: { stage: 0, stageStart: today(), mode: "tut20" } };
+  const LS_DATA = "tut100-weg-v2", LS_DRAFT = "tut100-weg-draft-v3";
+  let db = null;
+  const lsGet = k => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  const saveLocal = () => { if (!db) lsSet(LS_DATA, { sessions: S.sessions, measures: S.measures, meta: S.meta }); };
+
+  // workout draft (kept only on this phone, so a half-done workout survives switching tabs)
+  let D = lsGet(LS_DRAFT) || null;
+  const newDraft = () => ({ date: today(), mode: null, focus: null, sets: {}, input: {}, timer: { start: null, acc: 0 }, restUntil: 0, finishing: false, pain: null });
+  if (!D || D.date !== today() && !sum(Object.values(D.sets || {}).flat())) D = newDraft();
+  const saveDraft = () => lsSet(LS_DRAFT, D);
+
+  async function put(col, id, data) {
+    if (db) await db.collection(col).doc(id).set(data);
+    else { const a = S[col]; const i = a.findIndex(x => x.id === id); if (i >= 0) a[i] = data; else a.push(data); saveLocal(); render(); }
+  }
+  async function patch(col, id, data) {
+    if (db) await db.collection(col).doc(id).update(data);
+    else { Object.assign(S[col].find(x => x.id === id), data); saveLocal(); render(); }
+  }
+  async function remove(col, id) {
+    if (db) await db.collection(col).doc(id).delete();
+    else { S[col] = S[col].filter(x => x.id !== id); saveLocal(); render(); }
+  }
+  async function setMeta(m) {
+    const next = Object.assign({}, S.meta, m);
+    if (db) await db.doc("meta/main").set(next); else { S.meta = next; saveLocal(); render(); }
+  }
+  const flash = t => { const s = $("#saved"); s.textContent = t; clearTimeout(flash.t); flash.t = setTimeout(() => (s.textContent = ""), 2500); };
+
+  // ============ Derived ============
+  const sessions = () => [...S.sessions].sort((a, b) => (a.date + (a.created || "")).localeCompare(b.date + (b.created || "")));
+  const stage = () => STAGES[Math.min(4, Math.max(0, Number(S.meta.stage) || 0))];
+  const modesFor = st => st.n >= 4 ? ["tut20", "tut50", "tut100"] : ["tut20", "tut50"];
+  const prefMode = () => { const m = S.meta.mode || "tut20"; return modesFor(stage()).includes(m) ? m : "tut20"; };
+  const pending = () => sessions().filter(s => !s.check && s.date < today()).pop() || null;
+  const sessionTotal = s => s.sets ? Object.values(s.sets).reduce((a, v) => a + sum(v), 0) : Object.values(s.exercises || {}).reduce((a, v) => a + (Number(v) || 0), 0);
+  function greenWeeks() {
+    const st = stage().n;
+    const ss = sessions().filter(s => s.check && s.stage === st);
+    let n = 0; const end0 = parse(today());
+    for (let w = 0; w < 30; w++) {
+      const end = new Date(end0); end.setDate(end.getDate() - 7 * w);
+      const start = new Date(end); start.setDate(start.getDate() - 6);
+      const inW = ss.filter(s => { const d = parse(s.date); return d >= start && d <= end; });
+      if (!inW.length) { if (w === 0) continue; break; }
+      if (inW.every(s => s.check === "go")) n++; else break;
+    }
+    return n;
+  }
+  const weekStart = () => { const now = parse(today()); const m = new Date(now); m.setDate(now.getDate() - ((now.getDay() + 6) % 7)); return m; };
+  const sessionsThisWeek = () => sessions().filter(s => parse(s.date) >= weekStart());
+  // smart: which exercise is due in single mode (the one trained longest ago)
+  function suggestFocus(mode) {
+    const list = stage().single; if (!list.length) return null;
+    const lastDone = {};
+    sessions().forEach(s => { if (s.focus) lastDone[s.focus] = s.date; else Object.keys(s.sets || s.exercises || {}).forEach(k => (lastDone[k] = s.date)); });
+    return [...list].sort((a, b) => (lastDone[a] || "0000").localeCompare(lastDone[b] || "0000"))[0];
+  }
+  // smart: tempo for single mode, from the last session with the same exercise
+  function tempoFor(mode, focus) {
+    if (focus === "hspu") return { t: 2, why: "Handstand-Liegestütze bleiben bei 2 Sekunden." };
+    const prev = sessions().filter(s => s.mode === mode && s.focus === focus).pop();
+    if (!prev) return { t: 3, why: "Erstes Mal mit dieser Übung: Starte mit 3 Sekunden." };
+    const t = Number(prev.tempo) || 3;
+    const hit = sessionTotal(prev) >= MODES[mode].target && Number(prev.minutes || 99) <= MODES[mode].limitMin;
+    if (hit && t < 5) return { t: t + 1, why: `Beim letzten Mal hast du ${MODES[mode].target} in ${prev.minutes} ${Number(prev.minutes) === 1 ? "Minute" : "Minuten"} geschafft. Deshalb jetzt eine Sekunde langsamer.` };
+    if (hit) return { t, why: "Du bist beim Höchsttempo von 5 Sekunden angekommen." };
+    return { t, why: `Beim letzten Mal waren es ${sessionTotal(prev)} Wiederholungen. Das Tempo bleibt, bis du die ${MODES[mode].target} in unter ${MODES[mode].limitMin} Minuten schaffst.` };
+  }
+  const elapsed = () => (D.timer.acc || 0) + (D.timer.start ? Date.now() - D.timer.start : 0);
+
+  // ---- smart: rest that adapts so a single-exercise session lands near the planned time ----
+  const planMin = mode => mode === "tut100" ? 45 : 25;
+  function restSecs(k) {
+    if (D.mode === "tut20" || !MODES[D.mode]) return 30;
+    const T = MODES[D.mode].target, sets = D.sets[k] || [], left = T - sum(sets);
+    if (left <= 0) return 0;
+    const t = tempoFor(D.mode, k).t;
+    const recent = sets.slice(-3); const avg = Math.max(1, sum(recent) / Math.max(1, recent.length));
+    const setsLeft = Math.ceil(left / avg);
+    const timeLeft = planMin(D.mode) * 60 - elapsed() / 1000;
+    const r = (timeLeft - left * 2 * t) / setsLeft;
+    const floor = Math.max(30, Number(S.meta.coachPlan?.restMin) || 30);
+    return Math.round(Math.max(floor, Math.min(Math.max(90, floor), r)) / 5) * 5;
+  }
+  function paceText(k) {
+    const T = MODES[D.mode].target, done = sum(D.sets[k]); if (!done || done >= T) return null;
+    const expected = T * (elapsed() / 60000) / planMin(D.mode);
+    if (done > expected * 1.15) return `Du bist schneller als geplant. Die Pausen werden länger, damit deine Sätze groß bleiben und du nach etwa ${planMin(D.mode)} Minuten bei ${T} ankommst.`;
+    if (done < expected * 0.85) return `Du liegst hinter dem Plan. Die Pausen werden kürzer, höchstens aber auf 30 Sekunden.`;
+    return `Du liegst gut im Plan für etwa ${planMin(D.mode)} Minuten.`;
+  }
+
+  // ---- AI coach (Claude Sonnet via the viewer's own Claude account) ----
+  let ai = null, coachBusy = null, coachErr = null, askOpen = false, askBusy = false, askAnswer = "", askErr = null, askCtl = null;
+  const AI_OPTS = { model: "claude-sonnet-5-5", modelTier: "default", effort: "medium" };
+  const AI_ERR = { not_granted: "Du hast noch nicht erlaubt, dass die App Claude fragt. Ohne deine Zustimmung bleibt der Coach aus.", sampling_disabled: "Claude ist für dieses Konto gerade nicht verfügbar.",
+    rate_limited: "Dein Claude-Kontingent ist gerade ausgeschöpft oder es kamen zu viele Anfragen. Versuch es später noch einmal.", session_expired: "Bitte melde dich bei Claude neu an.",
+    invalid_json: "Die Antwort des Coaches war unvollständig. Tipp noch einmal auf den Knopf." };
+  Object.assign(AI_ERR, {
+    no_key: "Für den Coach fehlt noch dein API-Schlüssel. Du trägst ihn im Wissen-Tab unter „KI-Coach einrichten“ ein.",
+    bad_key: "Der API-Schlüssel wird nicht akzeptiert. Prüf ihn im Wissen-Tab unter „KI-Coach einrichten“.",
+    no_credit: "Dein Guthaben bei Anthropic ist aufgebraucht. Lade es auf console.anthropic.com auf.",
+    network: "Keine Verbindung zum Coach. Bist du online?",
+    refused: "Der Coach hat diese Anfrage abgelehnt. Formulier die Frage bitte anders." });
+  const aiErrText = e => AI_ERR[e && e.code] || "Der Coach ist gerade nicht erreichbar. Versuch es gleich noch einmal.";
+  // Own API key (used when the app runs outside Claude, e.g. on GitHub Pages). The key stays on this device only.
+  let aiSource = null; // "claude" | "api" | null
+  const API_KEY_LS = "tut100-anthropic-key";
+  const getKey = () => { try { return localStorage.getItem(API_KEY_LS) || ""; } catch (e) { return ""; } };
+  const setKey = k => { try { if (k) localStorage.setItem(API_KEY_LS, k); else localStorage.removeItem(API_KEY_LS); } catch (e) {} };
+  function parseJSON(t) {
+    try { return JSON.parse(t); } catch (e) {}
+    const f = t.match(/```(?:json)?\s*([\s\S]*?)```/); if (f) { try { return JSON.parse(f[1]); } catch (e) {} }
+    const a = t.indexOf("{"), b = t.lastIndexOf("}"); if (a >= 0 && b > a) { try { return JSON.parse(t.slice(a, b + 1)); } catch (e) {} }
+    throw { code: "invalid_json" };
+  }
+  function apiClient() {
+    async function call(prompt, o = {}) {
+      const key = getKey(); if (!key) throw { code: "no_key" };
+      let r;
+      try {
+        r = await fetch("https://api.anthropic.com/v1/messages", {
+          method: "POST", signal: o.signal,
+          headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2026-10-21",
+            "anthropic-beta": "server-side-fallback-2026-07-01", "anthropic-dangerous-direct-browser-access": "true" },
+          body: JSON.stringify({ model: "claude-sonnet-5-5", max_tokens: 8000, output_config: { effort: "medium" }, fallbacks: "default",
+            messages: [{ role: "user", content: prompt }] })
+        });
+      } catch (e) { throw { code: e && e.name === "AbortError" ? "cancelled" : "network" }; }
+      const data = await r.json().catch(() => null);
+      if (!r.ok) {
+        const msg = JSON.stringify(data || {});
+        throw { code: r.status === 401 || r.status === 403 ? "bad_key" : r.status === 429 ? "rate_limited" : /credit/i.test(msg) ? "no_credit" : "upstream_error", message: data?.error?.message };
+      }
+      if (data.stop_reason === "refusal") throw { code: "refused" };
+      const text = (data.content || []).filter(b => b.type === "text").map(b => b.text).join("").trim();
+      if (!text) throw { code: "empty_completion" };
+      if (o.onText) o.onText({ text, delta: text });
+      return { text };
+    }
+    call.json = async (prompt, o = {}) => { const { text } = await call(prompt + "\n\nAntworte ausschließlich mit dem JSON-Objekt, ohne Text davor oder danach.", o); return parseJSON(text); };
+    return call;
+  }
+  const DIAG = () => (S.meta.profile || "").trim() || "Keine Angaben zur Person hinterlegt. Gehe von einer empfindlichen Lendenwirbelsäule aus.";
+  const RULES = "Programm: TUT100-Methode von Dave Saric (nur Körpergewicht, Time Under Tension). TUTinfinite20 = 20-Min.-Zirkel, 3x/Woche. TUT50 = 1 Übung, 50 langsame Wdh. in 20-30 Min.; schafft man 50 in unter 25 Min., wird jede Wdh. 1 Sek. langsamer (bis 5 s). TUT100 = 100 Wdh. in 45-60 Min. Angepasst an den Rücken des Nutzers in Stufen: 0 Startwerte, 1 Anfänger (Liegestütze erhöht, Kniebeuge auf Stuhl, Australian Rows, Chin-Up-Negatives, kurze Planks), 2 Grundlage, 3 Beugung unter leichter Last (Box Pistol, Knieheben im Stütz), 4 volles TUT100 mit Pistol Squats und Knie-zur-Brust-Crunches. Regeln: Bei Bauch und Beinen 2 Wdh. vor dem Versagen aufhören. Keine Beugung unter Last vor Stufe 3. Rücken-Check am Morgen danach (gut / steif / schlechter) steuert die Steigerung. Pausen in der App passen sich an (30-90 s), damit 50 Wdh. etwa 25 Min. dauern. Ausrüstung: Bullbar 2.0 EXT mit Klimmzugstange (200-240 cm) und Dip-Griffen (37-95 cm).";
+  function sessionLine(s) {
+    const sets = Object.entries(s.sets || {}).map(([k, a]) => `${EX[k]?.name || k}: ${a.join("/")}`).join("; ") || Object.entries(s.exercises || {}).map(([k, v]) => `${EX[k]?.name || k}: ${v}`).join("; ");
+    return `${s.date} · Stufe ${s.stage} · ${MODES[s.mode]?.name || "Zirkel"}${s.focus ? " · " + (EX[s.focus]?.name || s.focus) : ""} · ${s.minutes || "?"} Min.${s.tempo ? " · Tempo " + s.tempo + " s" : ""} · Sätze ${sets} · Rücken beim Training ${{ 0: "nichts", 3: "leicht", 6: "deutlich", 9: "stark" }[s.pain] ?? "?"} · Gezwickt: ${(s.niggles || []).map(n => NIGGLES[n]?.name || n).join(", ") || "nichts"} · Rücken-Check am Morgen danach: ${s.check ? CHECK[s.check][0] : "noch offen"}`;
+  }
+  function contextText() {
+    const ss = sessions().slice(-12);
+    const m = [...S.measures].sort((a, b) => a.date.localeCompare(b.date));
+    const mem = (S.meta.memory || []).map(x => "- " + x).join("\n") || "- (noch nichts)";
+    return `HEUTE: ${today()}\n\nPERSON UND DIAGNOSE:\n${DIAG()}\n\nPROGRAMM UND REGELN:\n${RULES}\n\nAKTUELLE STUFE: ${stage().n} (${stage().name}), seit ${S.meta.stageStart || "?"}. Bevorzugte Trainingsart: ${MODES[prefMode()].name}.\n\nSTARTWERTE: ${m.map(x => `${x.date}: Liegestütze ${x.push ?? "-"}, Plank ${x.plank ?? "-"} s, Ziehen Beine gestreckt ${x.slr ?? "-"}/10, Rücken Woche ${x.week ?? "-"}/10`).join(" | ") || "keine"}\n\nWAS DER COACH SCHON ÜBER OLE WEISS:\n${mem}\n\nLETZTE TRAININGS (alt nach neu):\n${ss.map(sessionLine).join("\n") || "keine"}`;
+  }
+  async function runCoach(id) {
+    if (!ai || coachBusy) return;
+    const s = S.sessions.find(x => x.id === id); if (!s) return;
+    coachBusy = id; coachErr = null; render();
+    const allowed = Object.keys(EX).join(", ");
+    const prompt = `Du bist der persönliche Trainings-Coach in der App "Weg zu TUT100". Du kennst die TUT100-Methode, Calisthenics, Physiotherapie bei Bandscheibenproblemen (McGill-Prinzipien) und typische Überlastungen wie Handgelenk-, Ellenbogen-, Schulter- und Knieprobleme beim Körpergewichtstraining. Du stellst keine Diagnosen und verweist bei Warnzeichen (Taubheit, Kraftverlust, Blase/Darm, anhaltendes Ausstrahlen ins Bein) an einen Arzt.\n\n${contextText()}\n\nGERADE BEENDETES TRAINING:\n${sessionLine(s)}\n\nAUFGABE: Werte dieses Training im Licht der bisherigen Daten aus. Schau auf Satzverlauf, Tempo, Dauer, Pausen, Rücken und Gezwicktes. Wenn etwas gezwickt hat, erkläre, woran das bei dieser Übung typischerweise liegt, worauf er achten soll, was konkret hilft (Technik, Griff, Variante, Aufwärmen, Pause) und ab wann er die Übung aussetzen sollte. Leite ab, was beim nächsten Training anders sein soll. Schreib auf Deutsch, duze den Nutzer, in ganzen, klaren Sätzen, ohne Fachjargon und ohne Übertreibung.\n\nAntworte nur mit JSON in genau dieser Form:\n{"headline": "ein Satz als Überschrift", "observations": ["2 bis 4 Beobachtungen, je 1-2 Sätze, mit Bezug auf die Zahlen"], "niggles": [{"area": "z. B. Handgelenk", "why": "warum das typischerweise passiert", "watch": "worauf achten", "do": ["konkrete Maßnahmen"], "stop_if": "wann aussetzen oder zum Arzt"}], "adjustments": [{"what": "was sich beim nächsten Training ändert", "why": "warum"}], "exercise_notes": {"push": "kurzer Technik- oder Varianten-Hinweis für diese Übung beim nächsten Training"}, "rest_min_seconds": null, "memory": ["aktualisierte Liste mit höchstens 10 kurzen, dauerhaft nützlichen Fakten über den Nutzer, inklusive der bisherigen, die noch stimmen"]}\nRegeln für das JSON: niggles ist eine leere Liste, wenn nichts gezwickt hat. exercise_notes nur mit diesen Schlüsseln: ${allowed}. rest_min_seconds ist eine Zahl zwischen 30 und 120, wenn die Pausen-Uhr beim nächsten Mal mindestens so lange Pause geben soll, sonst null.`;
+    try {
+      const res = await ai.json(prompt, AI_OPTS);
+      if (!res || typeof res !== "object" || !res.headline) throw { code: "invalid_json" };
+      const clean = {
+        headline: String(res.headline).slice(0, 200),
+        observations: (Array.isArray(res.observations) ? res.observations : []).map(String).slice(0, 5),
+        niggles: (Array.isArray(res.niggles) ? res.niggles : []).slice(0, 4).map(n => ({ area: String(n.area || ""), why: String(n.why || ""), watch: String(n.watch || ""), do: (Array.isArray(n.do) ? n.do : []).map(String).slice(0, 5), stop_if: String(n.stop_if || "") })),
+        adjustments: (Array.isArray(res.adjustments) ? res.adjustments : []).slice(0, 5).map(a => ({ what: String(a.what || ""), why: String(a.why || "") })),
+        at: new Date().toISOString()
+      };
+      const notes = {}; Object.entries(res.exercise_notes || {}).forEach(([k, v]) => { if (EX[k] && v) notes[k] = String(v).slice(0, 240); });
+      const rm = Number(res.rest_min_seconds); const restMin = rm >= 30 && rm <= 120 ? Math.round(rm) : null;
+      const memory = (Array.isArray(res.memory) ? res.memory : []).map(x => String(x).slice(0, 200)).filter(Boolean).slice(0, 10);
+      await patch("sessions", id, { coach: clean });
+      await setMeta({ coachPlan: { notes, restMin, from: s.date }, memory: memory.length ? memory : (S.meta.memory || []) });
+      flash("Coach fertig");
+    } catch (e) { coachErr = aiErrText(e); }
+    finally { coachBusy = null; render(); }
+  }
+  async function askCoach(question) {
+    if (!ai || askBusy || !question.trim()) return;
+    askBusy = true; askAnswer = ""; askErr = null; askCtl = new AbortController(); render();
+    const prompt = `Du bist der persönliche Trainings-Coach in der App "Weg zu TUT100" (Calisthenics nach der TUT100-Methode, angepasst an eine Bandscheibenprotrusion). Du stellst keine Diagnosen und verweist bei Warnzeichen an einen Arzt.\n\n${contextText()}\n\nFRAGE DES NUTZERS: ${question.trim()}\n\nAntworte auf Deutsch, duze den Nutzer, in ganzen, klaren Sätzen. Höchstens 150 Wörter. Konkret und auf seine Daten bezogen. Kein Markdown außer einfachen Aufzählungen mit "- ".`;
+    try {
+      await ai(prompt, Object.assign({ cache: false, signal: askCtl.signal, onText: ({ text }) => { askAnswer = text; const el = document.getElementById("ask-out"); if (el) el.textContent = text; } }, AI_OPTS));
+    } catch (e) { if (e && e.code !== "cancelled") askErr = aiErrText(e); askAnswer = (e && e.text) || askAnswer; }
+    finally { askBusy = false; render(); }
+  }
+  function coachView(s) {
+    const c = s.coach;
+    if (!c) return null;
+    return h("div", { class: "coach" },
+      h("b", { text: c.headline }),
+      c.observations.map(o => h("p", { text: o })),
+      c.niggles.map(n => h("div", { class: "mini" }, h("b", { text: n.area }), n.why ? h("span", { text: n.why }) : null, n.watch ? h("span", { text: "Worauf achten: " + n.watch }) : null,
+        n.do.length ? h("ul", {}, n.do.map(d => h("li", { text: d }))) : null, n.stop_if ? h("span", { class: "small", text: "Aussetzen, wenn: " + n.stop_if }) : null)),
+      c.adjustments.length ? h("div", { class: "mini" }, h("b", { text: "Das ändert sich beim nächsten Mal" }), h("ul", {}, c.adjustments.map(a => h("li", { text: a.what + (a.why ? " " + a.why : "") })))) : null);
+  }
+
+  // ---- smart: little aches the user reports, and which exercises they touch ----
+  const NIGGLES = {
+    hand: { name: "Handgelenk", ex: ["push", "dips", "pike", "hspu", "plank", "wallhs"], tip: "Dein Handgelenk hat gezwickt. Mach Liegestütze an den Dip-Griffen der Bullbar oder auf den Fäusten, dann bleibt das Handgelenk gerade. Wird es in ein paar Tagen nicht besser, lass Liegestütze eine Woche weg und trainiere stattdessen Rudern." },
+    elbow: { name: "Ellenbogen", ex: ["dips", "chin", "pullup", "neg", "row", "push"], tip: "Dein Ellenbogen hat gezwickt. Mach die nächsten Sätze kleiner und lass dich langsamer ab. Wird es nicht besser, setz Chin-Ups und Dips eine Woche aus." },
+    shoulder: { name: "Schulter", ex: ["dips", "pike", "hspu", "pullup", "chin", "wallhs"], tip: "Deine Schulter hat gezwickt. Geh bei Dips und Pike-Liegestützen weniger tief, nur so weit, wie es schmerzfrei bleibt." },
+    knee: { name: "Knie", ex: ["boxsquat", "split", "boxpistol", "pistol"], tip: "Dein Knie hat gezwickt. Nimm bei Kniebeugen eine höhere Sitzfläche und lass die Knie in Richtung Zehen zeigen." }
+  };
+  function recentNiggles(k) {
+    return [...new Set(sessions().filter(s => daysSince(s.date) <= 7 && Array.isArray(s.niggles)).flatMap(s => s.niggles))]
+      .filter(n => NIGGLES[n] && (!k || NIGGLES[n].ex.includes(k)));
+  }
+
+  // ---- smart: what a finished session means and what changes next time ----
+  function evaluate(s) {
+    const out = { title: "", lines: [] };
+    const total = sessionTotal(s), m = Number(s.minutes) || 0;
+    if (s.mode === "tut50" || s.mode === "tut100") {
+      const M = MODES[s.mode], T = M.target, lo = s.mode === "tut100" ? 45 : 20, hi = s.mode === "tut100" ? 60 : 30, lim = planMin(s.mode);
+      const sets = (s.sets && s.sets[s.focus]) || [], t = Number(s.tempo) || 3;
+      out.lines.push(`${total} Wiederholungen in ${m} ${m === 1 ? "Minute" : "Minuten"}${sets.length ? `, verteilt auf ${sets.length} ${sets.length === 1 ? "Satz" : "Sätze"}` : ""}.${sets.length > 2 ? ` Der erste Satz hatte ${sets[0]}, der letzte ${sets[sets.length - 1]}.` : ""}`);
+      if (total >= T && m < lo) {
+        out.title = "Schnell geschafft";
+        out.lines.push(`Dave plant für ${M.name} ${lo} bis ${hi} Minuten. Länger trainieren musst du trotzdem nicht: Bei ${T} Wiederholungen ist Schluss. Wenn es zu schnell ging, wird nicht die Zahl größer, sondern jede Wiederholung langsamer.`);
+        out.lines.push(t < 5 ? `Nächstes Mal machst du deshalb ${t + 1} Sekunden hoch und ${t + 1} runter. Die App stellt das automatisch ein.` : "Du bist schon beim langsamsten Tempo von 5 Sekunden.");
+      } else if (total >= T && m <= lim) {
+        out.title = "Gut im Plan";
+        out.lines.push(t < 5 ? `Du warst unter ${lim} Minuten. Nächstes Mal wird jede Wiederholung eine Sekunde langsamer: ${t + 1} Sekunden hoch und runter.` : "Du bist schon beim langsamsten Tempo von 5 Sekunden.");
+      } else if (total >= T) {
+        out.title = "Geschafft";
+        out.lines.push(`Du lagst über ${lim} Minuten. Das Tempo bleibt bei ${t} Sekunden, bis du die ${T} schneller schaffst.`);
+      } else {
+        out.title = total >= T * 0.8 ? "Fast geschafft" : "Noch nicht geschafft";
+        out.lines.push(`Diesmal waren es ${total} von ${T}. Das Tempo bleibt bei ${t} Sekunden, und das Ziel bleibt ${T}.`);
+      }
+      if (sets.length >= 4 && sets[sets.length - 1] <= sets[0] / 2) {
+        out.lines.push("Deine Sätze sind schnell kleiner geworden. Das liegt meist an zu kurzen Pausen. Die Pausen-Uhr plant beim nächsten Mal längere Pausen ein, damit die Sätze größer bleiben und du nicht nur noch Dreier-Sätze machst.");
+      }
+    } else if (s.mode === "tut20") {
+      out.title = m >= 20 ? "Zirkel geschafft" : "Kürzer als geplant";
+      out.lines.push(m >= 20 ? `${m} Minuten. Wenn der Rücken-Check morgen „Gut“ sagt, darfst du nächste Woche um etwa 10 Prozent steigern, also auf ${Math.round(m * 1.1)} Minuten.` : `${m} von 20 Minuten. Versuch beim nächsten Mal, die vollen 20 Minuten zu schaffen, mit kleineren Sätzen statt weniger Zeit.`);
+      const prev = sessions().filter(x => x.mode === "tut20" && x.id !== s.id && (x.created || "") < (s.created || "")).pop();
+      if (prev) {
+        const cmp = Object.entries(s.exercises || {}).filter(([k]) => EX[k] && prev.exercises?.[k]).map(([k, v]) => `${EX[k].name} ${v} (vorher ${prev.exercises[k]})`);
+        if (cmp.length) out.lines.push("Im Vergleich zum letzten Zirkel: " + cmp.join(", ") + ".");
+      }
+    }
+    (s.niggles || []).forEach(n => NIGGLES[n] && out.lines.push(NIGGLES[n].tip));
+    if (Number(s.pain) >= 6) out.lines.push("Dein Rücken hat sich beim Training deutlich gemeldet. Der Rücken-Check morgen früh entscheidet, ob du einen Gang zurückgehst.");
+    return out;
+  }
+  const draftTotal = () => Object.values(D.sets).reduce((a, v) => a + sum(v), 0);
+  const draftActive = () => draftTotal() > 0 || !!D.timer.start || D.timer.acc > 0;
+
+  // ============ Views ============
+  let tab = "heute", tipIdx = Math.floor(Date.now() / 86400000) % TIPS.length, confirmStage = null, openSession = null, delAsk = null, chartKey = null, measureDraft = {}, savedNote = null;
+
+  function render() {
+    const main = $("#main");
+    const builders = { heute: viewHeute, training: viewTraining, verlauf: viewVerlauf, wissen: viewWissen };
+    const openDetails = [...document.querySelectorAll("details[data-id][open]")].map(d => d.dataset.id);
+    main.replaceChildren(builders[tab]());
+    openDetails.forEach(id => { const d = document.querySelector(`details[data-id="${id}"]`); if (d) d.open = true; });
+    document.querySelectorAll(".tabbar a").forEach(a => a.setAttribute("aria-current", a.dataset.tab === tab ? "page" : "false"));
+    $("#tab-training-lbl").classList.toggle("live", draftActive() && tab !== "training");
+    $("#clock").hidden = !(tab === "training" && stage().n > 0 && D.mode && !D.finishing);
+    tickClock();
+  }
+
+  // ---------- Heute ----------
+  function viewHeute() {
+    const st = stage();
+    const wk = Math.floor(Math.max(0, daysSince(S.meta.stageStart || today())) / 7) + 1;
+    const v = h("section", { class: "view" });
+    // hero
+    v.append(h("div", { class: "card" },
+      h("span", { class: "kicker", text: st.n === 0 ? "Stufe 0 von 4 · Start" : `Stufe ${st.n} von 4 · Woche ${wk}` }),
+      h("h1", { class: "big", text: st.name }),
+      h("div", { class: "path", "aria-hidden": "true" }, STAGES.map(s => h("i", { class: s.n < st.n ? "done" : s.n === st.n ? "now" : "" }))),
+      h("div", { class: "goal" }, h("span", { text: st.goal }), st.n === 1 ? h("strong", { text: `${Math.min(greenWeeks(), 3)} / 3` }) : null)));
+
+    // rücken-check
+    const pc = pending();
+    if (pc) {
+      v.append(h("div", { class: "card" },
+        h("h2", { text: "Wie geht es deinem Rücken heute?" }),
+        h("p", { class: "small", text: `Du hast am ${dShort(pc.date)} trainiert. Die Antwort entscheidet, ob du steigern darfst.` }),
+        h("div", { class: "answers" }, [["go", "Gut", "Wie vorher oder besser."], ["hold", "Etwas steif", "Nach dem Bewegen ist es wieder normal."], ["stop", "Schlechter", "Es zieht in Po oder Bein, oder der ganze Tag ist schlechter."]].map(([k, t, d]) =>
+          h("button", { class: "answer", type: "button", style: `--c:${CHECK[k][1]}`, onclick: async () => {
+            try {
+              const open = sessions().filter(s => !s.check && s.date < today());
+              for (const s of open) await patch("sessions", s.id, { check: k, checkedOn: today() });
+              flash("Gespeichert");
+            } catch (e) { flash("Nicht gespeichert"); }
+          } }, h("i", { class: "dot" }), h("span", {}, h("b", { text: t }), h("small", { text: d })))))));
+    } else {
+      const last = sessions().filter(s => s.check).pop();
+      if (last && daysSince(last.checkedOn || last.date) <= 1 && last.check !== "go") {
+        v.append(h("div", { class: "card" }, h("h2", { text: last.check === "stop" ? "Heute einen Gang zurück" : "Heute nicht steigern" }),
+          h("p", { text: last.check === "stop"
+            ? "Mach heute nur die Big 3 und geh spazieren, oder trainiere mit den leichteren Varianten. Bleibt es zwei Wochen so, geh im Wissen-Tab eine Stufe zurück."
+            : "Trainiere mit denselben Übungen und Wiederholungen wie beim letzten Mal. Steigern darfst du erst nach einem „Gut“." })));
+      } else if (st.n >= 1 && st.n < 4 && st.n !== 2 && greenWeeks() >= 3) {
+        v.append(h("div", { class: "card" }, h("h2", { text: "3 Wochen nur „Gut“" }), h("p", { text: `Dein Rücken macht mit. Du kannst in Stufe ${st.n + 1} wechseln: ${STAGES[st.n + 1].name}.` }),
+          h("button", { class: "main-btn", type: "button", onclick: () => setMeta({ stage: st.n + 1, stageStart: today() }), text: `Stufe ${st.n + 1} starten` })));
+      }
+    }
+
+    // stage 0: measurements
+    if (st.n === 0) {
+      const items = [["push", "Langsame Liegestütze", "3 Sekunden runter, 3 hoch. Wie viele schaffst du sauber?", "Wdh.", 1, 40],
+        ["plank", "Plank", "Wie viele Sekunden, bis die Hüfte sackt?", "Sek.", 5, 300],
+        ["slr", "Sitzen mit gestreckten Beinen", "Wie stark zieht es in Po oder Bein? 0 heißt gar nicht, 10 heißt sehr stark.", "0–10", 1, 10],
+        ["week", "Rücken in dieser Woche", "Wie stark waren die Schmerzen im Durchschnitt? 0 bis 10.", "0–10", 1, 10]];
+      const card = h("div", { class: "card" }, h("h2", { text: "Miss deine Startwerte" }),
+        h("p", { class: "small", text: "Diese vier Werte vergleichst du später mit deinem Stand nach 3, 6 und 12 Monaten." }));
+      items.forEach(([k, name, hint, unit, step, max]) => card.append(h("div", { class: "ex" },
+        h("div", {}, h("div", { class: "name", text: name }), h("div", { class: "hint", text: hint })),
+        h("div", { class: "ctl" }, stepper(`m-${k}`, () => measureDraft[k] ?? 0, val => { measureDraft[k] = Math.max(0, Math.min(max, val)); }, step, name), h("span", { class: "unit", text: unit })))));
+      const err = h("p", { class: "err", hidden: true });
+      card.append(err, h("button", { class: "main-btn", type: "button", text: "Startwerte speichern und Stufe 1 beginnen", onclick: async (e) => {
+        if (!Object.values(measureDraft).some(x => x > 0)) { err.textContent = "Trag mindestens einen Wert ein."; err.hidden = false; return; }
+        e.target.disabled = true;
+        try { const mid = uid("m"); await put("measures", mid, Object.assign({ id: mid, date: today() }, measureDraft)); await setMeta({ stage: 1, stageStart: today() }); measureDraft = {}; flash("Startwerte gespeichert"); }
+        catch (x) { err.textContent = "Das hat nicht geklappt. Bitte tippe noch einmal."; err.hidden = false; e.target.disabled = false; }
+      } }));
+      v.append(card);
+    } else {
+      // evaluation of the latest session (today or yesterday)
+      const lastS = sessions().pop();
+      if (lastS && daysSince(lastS.date) <= 1 && lastS.mode) {
+        const ev = evaluate(lastS);
+        v.append(h("div", { class: "card" }, h("span", { class: "kicker", text: `Auswertung vom ${dShort(lastS.date)}` }), h("h2", { text: ev.title }),
+          h("div", { class: "eval" }, ev.lines.map(l => h("p", { text: l })))));
+      }
+      // AI coach
+      if (ai) {
+        const target = lastS && daysSince(lastS.date) <= 2 ? lastS : null;
+        const cc = h("div", { class: "card coach-card" }, h("div", { class: "row" }, h("span", { class: "kicker", text: "Dein Coach · Claude Sonnet" }), h("span", { class: "ai-dot", "aria-hidden": "true" })));
+        if (target && coachBusy === target.id) cc.append(h("p", { class: "thinking", text: "Dein Coach schaut sich das Training an. Das dauert etwa eine halbe Minute." }));
+        else if (target && target.coach) cc.append(coachView(target));
+        else if (target) cc.append(h("p", { text: "Für dieses Training gibt es noch keine Coach-Auswertung." }),
+          h("button", { class: "ghost-btn", type: "button", onclick: () => runCoach(target.id), text: "Coach auswerten lassen" }));
+        if (coachErr) cc.append(h("p", { class: "err", text: coachErr }));
+        // ask
+        if (!askOpen) cc.append(h("button", { class: "text-btn", type: "button", onclick: () => { askOpen = true; render(); }, text: "Frag deinen Coach" }));
+        else {
+          const ta = h("textarea", { class: "backup ask", id: "ask-in", placeholder: "Zum Beispiel: Mein Handgelenk tut bei Liegestützen weh. Was kann ich tun?" });
+          ta.value = askDraft; ta.addEventListener("input", () => { askDraft = ta.value; });
+          cc.append(ta, h("div", { class: "row" },
+            askBusy ? h("button", { class: "ghost-btn", type: "button", onclick: () => askCtl?.abort(), text: "Stopp" })
+              : h("button", { class: "main-btn", type: "button", onclick: () => askCoach(askDraft), text: "Fragen" })));
+          if (askBusy || askAnswer) cc.append(h("p", { class: "answer-text" + (askBusy && !askAnswer ? " thinking" : ""), id: "ask-out", text: askAnswer || "Dein Coach denkt nach …" }));
+          if (askErr) cc.append(h("p", { class: "err", text: askErr }));
+        }
+        v.append(cc);
+      } else if (aiSource !== "claude") {
+        v.append(h("div", { class: "card coach-card" }, h("div", { class: "row" }, h("span", { class: "kicker", text: "Dein Coach · Claude Sonnet" }), h("span", { class: "ai-dot", "aria-hidden": "true" })),
+          h("p", { text: "Ein KI-Coach kann jedes Training auswerten, dir bei Zwicken helfen und deine Fragen beantworten. Dafür brauchst du einmal einen eigenen API-Schlüssel von Anthropic." }),
+          h("button", { class: "ghost-btn", type: "button", onclick: () => { openSetup = true; go("wissen"); }, text: "Coach einrichten" })));
+      }
+      const nig = recentNiggles();
+      if (nig.length && !(lastS && daysSince(lastS.date) <= 1)) v.append(h("div", { class: "card" }, h("h2", { text: "Noch im Blick" }), nig.map(n => h("p", { text: NIGGLES[n].tip }))));
+      // next workout
+      const mode = draftActive() && D.mode ? D.mode : prefMode();
+      const M = MODES[mode];
+      const focus = mode === "tut20" ? null : (D.mode === mode && D.focus) || suggestFocus(mode);
+      const doneW = sessionsThisWeek().length;
+      const title = draftActive() ? "Training läuft" : savedNote ? "Erledigt" : mode === "tut20" ? `${M.name}` : `${M.name}: ${EX[focus].name}`;
+      const nSets = Object.values(D.sets).reduce((a, v) => a + v.length, 0);
+      const sub = draftActive() ? `${nSets} ${nSets === 1 ? "Satz" : "Sätze"} eingetragen, ${mmss(elapsed())} auf der Uhr.`
+        : savedNote ? savedNote
+        : mode === "tut20" ? `20 Minuten Zirkel mit ${stage().circuit.length} Übungen. Diese Woche: ${doneW} von ${M.perWeek} Einheiten.`
+        : `${M.target} langsame Wiederholungen, Tempo ${tempoFor(mode, focus).t} Sekunden. Diese Woche: ${doneW} von ${M.perWeek} Einheiten.`;
+      v.append(h("div", { class: "next" }, h("span", { class: "kicker", text: draftActive() ? "Weitermachen" : "Nächstes Training" }),
+        h("h2", { text: title }), h("p", { text: sub }),
+        h("button", { class: "go-btn", type: "button", onclick: () => go("training"), text: draftActive() ? "Zum Training" : "Training öffnen" })));
+    }
+
+    // week
+    const mon = weekStart(); const rank = { stop: 4, hold: 3, open: 2, go: 1 }; const byDay = {};
+    sessions().forEach(s => { const k = s.check || "open"; if (!byDay[s.date] || rank[k] > rank[byDay[s.date]]) byDay[s.date] = k; });
+    v.append(h("div", { class: "card" }, h("h2", { text: "Diese Woche" }),
+      h("div", { class: "week" }, Array.from({ length: 7 }, (_, i) => { const d = new Date(mon); d.setDate(mon.getDate() + i); const key = iso(d); const k = byDay[key];
+        return h("div", { class: key === today() ? "today" : "" }, h("i", { class: k ? `s-${k}` : "" }), h("span", { text: d.toLocaleDateString("de-DE", { weekday: "short" }).replace(".", "") })); })),
+      h("div", { class: "legend" }, h("span", { style: "--c:var(--go)", text: "Rücken gut" }), h("span", { style: "--c:var(--hold)", text: "steif" }), h("span", { style: "--c:var(--stop)", text: "schlechter" }), h("span", { style: "--c:var(--ink)", text: "Check folgt morgen" }))));
+
+    // tip
+    const T = TIPS[tipIdx % TIPS.length];
+    v.append(h("div", { class: "card" }, h("span", { class: "kicker", text: "Von Dave gelernt" }), h("p", { class: "quote", text: "„" + T[0] + "“" }),
+      h("p", { class: "back" }, h("b", { text: "Für deinen Rücken" }), T[1]), h("div", { class: "row" }, h("span", { class: "small", text: T[2] }),
+      h("button", { class: "text-btn", type: "button", onclick: () => { tipIdx++; render(); }, text: "Nächster Tipp" }))));
+    return v;
+  }
+
+  // ---------- Training ----------
+  function stepper(id, get, set, step, label) {
+    const inp = h("input", { type: "number", inputmode: "numeric", min: "0", id, value: String(get()), "aria-label": label });
+    inp.addEventListener("input", () => set(parseInt(inp.value || "0", 10) || 0));
+    inp.addEventListener("change", () => { inp.value = String(get()); });
+    const bump = d => { set(get() + d); inp.value = String(get()); };
+    return h("div", { class: "stepper" }, h("button", { type: "button", "aria-label": `${label} weniger`, onclick: () => bump(-step), text: "−" }), inp,
+      h("button", { type: "button", "aria-label": `${label} mehr`, onclick: () => bump(step), text: "+" }));
+  }
+  function addSet(k) {
+    const val = D.input[k] ?? EX[k].def;
+    if (!(val > 0)) return;
+    (D.sets[k] = D.sets[k] || []).push(val);
+    if (!D.timer.start && !D.timer.acc) D.timer.start = Date.now();
+    D.restLen = restSecs(k);
+    D.restUntil = Date.now() + D.restLen * 1000;
+    saveDraft(); render();
+  }
+  function viewTraining() {
+    const st = stage();
+    const v = h("section", { class: "view training" });
+    v.append(h("h1", { class: "page-title", text: "Training" }));
+    if (st.n === 0) {
+      v.append(h("div", { class: "card" }, h("h2", { text: "Erst die Startwerte" }), h("p", { text: "Bevor du trainierst, misst du einmal deine Startwerte. Das dauert fünf Minuten." }),
+        h("button", { class: "main-btn", type: "button", onclick: () => go("heute"), text: "Zu den Startwerten" })));
+      return v;
+    }
+    if (!D.mode) { D.mode = prefMode(); D.focus = D.mode === "tut20" ? null : suggestFocus(D.mode); saveDraft(); }
+    const mode = D.mode, M = MODES[mode];
+    const locked = draftTotal() > 0;
+
+    // mode chooser
+    const modeCard = h("div", { class: "card" },
+      h("div", { class: "seg", role: "group", "aria-label": "Trainingsart" }, modesFor(st).map(m => h("button", { type: "button", "aria-pressed": String(m === mode), disabled: locked && m !== mode,
+        onclick: () => { if (locked) return; D.mode = m; D.focus = m === "tut20" ? null : suggestFocus(m); saveDraft(); setMeta({ mode: m }).catch(() => {}); render(); } }, MODES[m].name))),
+      h("p", { class: "small", text: locked ? "Während ein Training läuft, kannst du die Trainingsart nicht wechseln." : M.when }),
+      h("details", { class: "mode-info", "data-id": "modeinfo-" + mode }, h("summary", { text: `So funktioniert ${M.name}` }), h("span", { text: M.info })));
+    v.append(modeCard);
+
+    if (D.finishing) { v.append(finishCard()); return v; }
+
+    if (mode === "tut20") {
+      const card = h("div", { class: "card" }, h("h2", { text: "Deine Übungen" }),
+        h("p", { class: "small", text: "Mach eine Übung, bis du noch 2 saubere Wiederholungen schaffen würdest. Trag den Satz ein, mach 30 Sekunden Pause und geh zur nächsten Übung." }));
+      st.circuit.forEach(k => card.append(exerciseRow(k)));
+      v.append(card);
+    } else {
+      if (!D.focus || !st.single.includes(D.focus)) { D.focus = suggestFocus(mode); saveDraft(); }
+      const k = D.focus, E = EX[k], tp = tempoFor(mode, k), done = sum(D.sets[k]);
+      const pct = Math.min(1, done / M.target), C = 2 * Math.PI * 48;
+      const card = h("div", { class: "card" },
+        h("div", {}, h("span", { class: "kicker", text: "Übung von heute" }), h("p", { class: "small", text: "Vorgeschlagen ist die Übung, die am längsten her ist. Du kannst eine andere wählen." })),
+        h("div", { class: "choices" }, st.single.map(x => h("button", { type: "button", "aria-pressed": String(x === k), disabled: locked && x !== k,
+          onclick: () => { if (locked) return; D.focus = x; saveDraft(); render(); } }, EX[x].name))),
+        h("div", { class: "ring-wrap" },
+          h("div", { class: "ring" }, svgRing(C, pct), h("div", { class: "lbl" }, h("div", {}, h("b", { text: String(done) }), h("small", { text: `von ${M.target}` })))),
+          h("div", { style: "display:grid;gap:4px" }, h("span", { class: "kicker", text: "Tempo" }), h("span", { class: "tempo", text: `${tp.t} Sek. hoch · ${tp.t} Sek. runter` }), h("span", { class: "small", text: tp.why }))),
+        exerciseRow(k, true));
+      const pace = paceText(k);
+      if (pace) card.append(h("p", { class: "small", text: pace }));
+      if (done >= M.target) card.append(h("div", { class: "notice good", text: `Ziel erreicht nach ${mmss(elapsed())} Minuten. Tipp auf „Training beenden“, dann bekommst du die Auswertung und das Tempo fürs nächste Mal.` }));
+      v.append(card);
+    }
+
+    v.append(h("div", { style: "display:grid;gap:8px" },
+      h("button", { class: "main-btn", type: "button", disabled: !locked, onclick: () => { pauseTimer(); D.finishing = true; saveDraft(); render(); window.scrollTo(0, 0); }, text: "Training beenden" }),
+      locked ? h("button", { class: "ghost-btn", type: "button", onclick: () => { if (discardAsk) { D = newDraft(); saveDraft(); discardAsk = false; render(); } else { discardAsk = true; render(); } },
+        text: discardAsk ? "Wirklich verwerfen? Nochmal tippen." : "Training verwerfen" }) : null));
+    return v;
+  }
+  let discardAsk = false, backupShown = false, backupMsg = "", askDraft = "", openSetup = false, setupMsg = "", profileMsg = "";
+  function svgRing(C, pct) {
+    const ns = "http://www.w3.org/2000/svg"; const svg = document.createElementNS(ns, "svg"); svg.setAttribute("viewBox", "0 0 112 112");
+    const c1 = document.createElementNS(ns, "circle"); Object.entries({ cx: 56, cy: 56, r: 48, fill: "none", stroke: "var(--line)", "stroke-width": 10 }).forEach(([a, b]) => c1.setAttribute(a, b));
+    const c2 = document.createElementNS(ns, "circle"); Object.entries({ cx: 56, cy: 56, r: 48, fill: "none", stroke: "var(--accent)", "stroke-width": 10, "stroke-linecap": "round", "stroke-dasharray": `${C * pct} ${C}` }).forEach(([a, b]) => c2.setAttribute(a, b));
+    svg.append(c1); if (pct > 0) svg.append(c2); return svg;
+  }
+  function exerciseRow(k, single) {
+    const E = EX[k]; const sets = D.sets[k] || [];
+    if (D.input[k] == null) D.input[k] = sets.length ? sets[sets.length - 1] : E.def;
+    const warn = recentNiggles(k).map(n => NIGGLES[n].name);
+    return h("div", { class: "ex" },
+      single ? h("div", { class: "hint", text: E.hint }) : h("div", {}, h("div", { class: "name", text: E.name }), h("div", { class: "hint", text: E.hint })),
+      S.meta.coachPlan?.notes?.[k] ? h("p", { class: "coach-note" }, h("b", { text: "Coach: " }), S.meta.coachPlan.notes[k]) : null,
+      warn.length ? h("p", { class: "warn", text: `Achtung: In den letzten Tagen hat dein ${warn.join(" und ")} gezwickt. ${warn.includes("Handgelenk") && ["push", "pike"].includes(k) ? "Stütz dich auf die Dip-Griffe oder die Fäuste, damit das Handgelenk gerade bleibt." : "Mach kleinere Sätze und hör beim ersten Zwicken auf."}` }) : null,
+      h("div", { class: "ctl" }, stepper(`in-${k}`, () => D.input[k], val => { D.input[k] = Math.max(0, Math.min(999, val)); saveDraft(); }, E.step, `${E.name} ${E.unit}`),
+        h("span", { class: "unit", text: E.unit }), h("button", { class: "add-set", type: "button", onclick: () => addSet(k), text: "+ Satz" })),
+      sets.length ? h("div", { class: "sets", "aria-label": "Eingetragene Sätze, tippen zum Löschen" }, sets.map((n, i) => h("button", { type: "button", title: "Satz löschen", onclick: () => { D.sets[k].splice(i, 1); saveDraft(); render(); } }, String(n)))) : null,
+      sets.length ? h("span", { class: "total", text: `${sets.length} ${sets.length === 1 ? "Satz" : "Sätze"}, zusammen ${sum(sets)} ${E.unit}` }) : null);
+  }
+  function draftRecord(mins) {
+    const exercises = {}; const sets = {};
+    Object.entries(D.sets).forEach(([k, a]) => { if (a.length) { exercises[k] = sum(a); sets[k] = [...a]; } });
+    if (!D.recId) { D.recId = uid("s"); saveDraft(); }
+    return { id: D.recId, date: today(), stage: stage().n, mode: D.mode, focus: D.focus || null, sets, exercises, minutes: mins,
+      tempo: D.mode === "tut20" ? null : tempoFor(D.mode, D.focus).t, pain: D.pain, niggles: D.niggles || [], check: null, created: new Date().toISOString() };
+  }
+  function finishCard() {
+    const M = MODES[D.mode]; const mins = Math.max(1, Math.round(elapsed() / 60000));
+    const lines = Object.entries(D.sets).filter(([, a]) => a.length).map(([k, a]) => `${EX[k].name}: ${a.join(" · ")} (${sum(a)} ${EX[k].unit})`);
+    const err = h("p", { class: "err", hidden: true });
+    return h("div", { class: "card" }, h("h2", { text: "Training speichern" }),
+      h("div", { class: "mini" }, h("b", { text: `${M.name} · ${mins} ${mins === 1 ? "Minute" : "Minuten"}` }), lines.map(l => h("span", { text: l }))),
+      h("span", { class: "kicker", text: "Wie hat sich dein Rücken beim Training angefühlt?" }),
+      h("div", { class: "choices four" }, [[0, "Nichts"], [3, "Leicht"], [6, "Deutlich"], [9, "Stark"]].map(([p, t]) =>
+        h("button", { type: "button", "aria-pressed": String(D.pain === p), onclick: () => { D.pain = p; saveDraft(); render(); } }, t))),
+      h("span", { class: "kicker", text: "Hat sonst etwas gezwickt? Tipp an, was passt." }),
+      h("div", { class: "multi" }, Object.entries(NIGGLES).map(([key, n]) => h("button", { type: "button", "aria-pressed": String((D.niggles || []).includes(key)),
+        onclick: () => { const a = D.niggles || []; D.niggles = a.includes(key) ? a.filter(x => x !== key) : [...a, key]; saveDraft(); render(); } }, n.name))),
+      (() => { const ev = evaluate(draftRecord(mins)); return h("div", { class: "notice eval" }, h("b", { text: "Auswertung: " + ev.title }), ev.lines.map(l => h("p", { text: l }))); })(),
+      err,
+      h("button", { class: "main-btn", type: "button", text: "Speichern", onclick: async (e) => {
+        if (D.pain == null) { err.textContent = "Wähl noch aus, wie sich dein Rücken angefühlt hat."; err.hidden = false; return; }
+        e.target.disabled = true;
+        const rec = draftRecord(mins);
+        try { await put("sessions", rec.id, rec); D = newDraft(); saveDraft(); savedNote = "Gespeichert. Morgen früh fragt dich die App, wie es deinem Rücken geht."; flash("Gespeichert"); go("heute"); runCoach(rec.id); }
+        catch (x) { err.textContent = "Das Speichern hat nicht geklappt. Bitte tippe noch einmal."; err.hidden = false; e.target.disabled = false; }
+      } }),
+      h("button", { class: "text-btn", type: "button", onclick: () => { D.finishing = false; saveDraft(); render(); }, text: "Zurück zum Training" }));
+  }
+
+  // clock
+  function pauseTimer() { if (D.timer.start) { D.timer.acc = (D.timer.acc || 0) + Date.now() - D.timer.start; D.timer.start = null; saveDraft(); } }
+  $("#clock-toggle").addEventListener("click", () => { if (D.timer.start) pauseTimer(); else { D.timer.start = Date.now(); saveDraft(); } tickClock(); });
+  function tickClock() {
+    if ($("#clock").hidden) return;
+    const M = MODES[D.mode] || MODES.tut20; const ms = elapsed(); const targetMin = D.mode === "tut20" ? 20 : D.mode === "tut50" ? 25 : 45;
+    $("#clock-time").textContent = mmss(ms);
+    const rest = D.restUntil - Date.now();
+    const sub = $("#clock-sub");
+    if (rest > 0 && D.timer.start) { sub.replaceChildren(h("span", { class: "rest", text: `Pause: noch ${Math.ceil(rest / 1000)} von ${D.restLen || 30} Sekunden` })); }
+    else if (D.restUntil && rest > -8000 && D.timer.start) { sub.replaceChildren(h("span", { class: "rest", style: "color:var(--go)", text: "Pause vorbei, nächster Satz" })); }
+    else sub.textContent = D.mode === "tut20" ? "Ziel 20 Minuten, gern bis 30" : `Ziel: ${M.target} Wiederholungen in unter ${targetMin} Minuten`;
+    $("#clock-fill").style.width = Math.min(100, ms / (targetMin * 600)) + "%";
+    $("#clock-toggle").textContent = D.timer.start ? "Pause" : (ms > 0 ? "Weiter" : "Start");
+  }
+  setInterval(tickClock, 1000);
+
+  // ---------- Verlauf ----------
+  function viewVerlauf() {
+    const v = h("section", { class: "view" }, h("h1", { class: "page-title", text: "Verlauf" }));
+    const ss = sessions();
+    if (!ss.length && !S.measures.length) {
+      v.append(h("div", { class: "card" }, h("h2", { text: "Noch nichts eingetragen" }), h("p", { text: "Nach deinem ersten Training siehst du hier deine Einheiten, deinen Fortschritt pro Übung und den Vergleich mit deinen Startwerten." })));
+      return v;
+    }
+    const last28 = ss.filter(s => daysSince(s.date) < 28);
+    const checked = last28.filter(s => s.check);
+    v.append(h("div", { class: "card" }, h("div", { class: "stats" },
+      h("div", { class: "stat" }, h("b", { text: String(ss.length) }), h("span", { text: "Trainings insgesamt" })),
+      h("div", { class: "stat" }, h("b", { text: String(sessionsThisWeek().length) }), h("span", { text: "Trainings diese Woche" })),
+      h("div", { class: "stat" }, h("b", { text: checked.length ? `${checked.filter(s => s.check === "go").length}/${checked.length}` : "–" }), h("span", { text: "Rücken gut, letzte 4 Wochen" })))));
+
+    // chart per exercise
+    const keys = [...new Set(ss.flatMap(s => Object.keys(s.exercises || {})))].filter(k => EX[k]);
+    if (keys.length) {
+      if (!keys.includes(chartKey)) chartKey = keys[0];
+      const pts = ss.filter(s => s.exercises && s.exercises[chartKey] > 0).map(s => ({ d: s.date, v: s.exercises[chartKey] }));
+      v.append(h("div", { class: "card" }, h("h2", { text: "Fortschritt pro Übung" }),
+        h("div", { class: "chips" }, keys.map(k => h("button", { type: "button", "aria-pressed": String(k === chartKey), onclick: () => { chartKey = k; render(); } }, EX[k].name))),
+        bars(pts, EX[chartKey].unit),
+        h("p", { class: "small", text: `Gezeigt wird die Summe aller Sätze pro Training in ${EX[chartKey].unit === "Sek." ? "Sekunden" : "Wiederholungen"}.` })));
+    }
+
+    // compare with start
+    const ms = [...S.measures].sort((a, b) => a.date.localeCompare(b.date));
+    if (ms.length) {
+      const first = ms[0], lastM = ms[ms.length - 1];
+      const rows = [["push", "Langsame Liegestütze"], ["plank", "Plank in Sekunden"], ["slr", "Ziehen bei gestreckten Beinen (0–10)"], ["week", "Rücken im Wochenschnitt (0–10)"]];
+      v.append(h("div", { class: "card" }, h("h2", { text: "Startwerte" }),
+        h("div", { class: "cmp" }, h("span", { class: "h", text: "" }), h("span", { class: "h", text: dShort(first.date) }), h("span", { class: "h", text: ms.length > 1 ? dShort(lastM.date) : "" }),
+          rows.flatMap(([k, n]) => [h("span", { text: n }), h("span", { class: "n", text: first[k] ?? "–" }), h("span", { class: "n", text: ms.length > 1 ? (lastM[k] ?? "–") : "" })])),
+        h("p", { class: "small", text: "Dave rät, nur nach 3, 6 und 12 Monaten zu vergleichen. Neu messen kannst du im Wissen-Tab unter „Dein Stufenplan“." })));
+    }
+
+    // list
+    if (ss.length) {
+      const list = h("div", { class: "list" });
+      [...ss].reverse().slice(0, 40).forEach(s => {
+        const c = s.check ? CHECK[s.check] : ["Check offen", "var(--muted)"];
+        const what = s.mode === "tut20" || !s.mode ? "Zirkel" : `${MODES[s.mode].name}: ${EX[s.focus]?.name || ""}`;
+        list.append(h("button", { class: "li", type: "button", "aria-expanded": String(openSession === s.id), onclick: () => { openSession = openSession === s.id ? null : s.id; delAsk = null; render(); } },
+          h("div", {}, h("div", { class: "t", text: `${dShort(s.date)} · ${what}` }), h("div", { class: "s", text: `${sessionTotal(s)} ${s.focus && EX[s.focus] ? EX[s.focus].unit : "Wdh. und Sek."}${s.minutes ? ` in ${s.minutes} Minuten` : ""}` })),
+          h("span", { class: "pill", style: `--c:${c[1]}`, text: c[0] })));
+        if (openSession === s.id) {
+          const det = h("div", { class: "detail" });
+          Object.entries(s.sets || {}).forEach(([k, a]) => a.length && det.append(h("span", { text: `${EX[k]?.name || k}: ${a.join(" · ")}` })));
+          if (!s.sets) Object.entries(s.exercises || {}).forEach(([k, n]) => det.append(h("span", { text: `${EX[k]?.name || k}: ${n}` })));
+          if (s.tempo) det.append(h("span", { text: `Tempo: ${s.tempo} Sekunden hoch und runter` }));
+          if (s.pain != null) det.append(h("span", { text: `Rücken beim Training: ${{ 0: "nichts", 3: "leicht", 6: "deutlich", 9: "stark" }[s.pain] ?? s.pain}` }));
+          if (s.niggles && s.niggles.length) det.append(h("span", { text: "Gezwickt: " + s.niggles.map(n => NIGGLES[n]?.name || n).join(", ") }));
+          if (s.mode) { const ev = evaluate(s); det.append(h("b", { text: "Auswertung: " + ev.title }), ...ev.lines.map(l => h("span", { text: l }))); }
+          if (s.coach) det.append(h("b", { text: "Coach" }), coachView(s));
+          else if (ai) det.append(h("button", { class: "text-btn", type: "button", disabled: !!coachBusy, onclick: (ev) => { ev.stopPropagation(); runCoach(s.id); }, text: coachBusy === s.id ? "Coach denkt nach …" : "Coach auswerten lassen" }));
+          if (s.mode && s.date === today()) det.append(h("span", { class: "small", text: "Hat etwas gezwickt, das hier fehlt?" }), h("div", { class: "multi" }, Object.entries(NIGGLES).map(([key, n]) => h("button", { type: "button", "aria-pressed": String((s.niggles || []).includes(key)),
+            onclick: async (ev) => { ev.stopPropagation(); const a = s.niggles || []; try { await patch("sessions", s.id, { niggles: a.includes(key) ? a.filter(x => x !== key) : [...a, key] }); } catch (e) { flash("Nicht gespeichert"); } } }, n.name))));
+          det.append(h("button", { class: "danger", type: "button", onclick: async () => { if (delAsk === s.id) { try { await remove("sessions", s.id); flash("Gelöscht"); } catch (e) { flash("Nicht gelöscht"); } openSession = null; delAsk = null; render(); } else { delAsk = s.id; render(); } },
+            text: delAsk === s.id ? "Wirklich löschen? Nochmal tippen." : "Eintrag löschen" }));
+          list.append(det);
+        }
+      });
+      v.append(h("div", { class: "card" }, h("h2", { text: "Alle Trainings" }), list));
+    }
+    return v;
+  }
+  function bars(pts, unit) {
+    const ns = "http://www.w3.org/2000/svg"; const W = 320, H = 150, B = 20, T = 14;
+    const svg = document.createElementNS(ns, "svg"); svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("class", "chart"); svg.setAttribute("role", "img");
+    const show = pts.slice(-12); const max = Math.max(1, ...show.map(p => p.v));
+    const bw = Math.min(22, (W - 10) / Math.max(1, show.length) - 6);
+    const mk = (t, a, txt) => { const e = document.createElementNS(ns, t); Object.entries(a).forEach(([k, v]) => e.setAttribute(k, v)); if (txt != null) e.textContent = txt; svg.append(e); };
+    mk("line", { x1: 0, x2: W, y1: H - B, y2: H - B, stroke: "var(--line)" });
+    show.forEach((p, i) => {
+      const x = 5 + i * ((W - 10) / Math.max(1, show.length)) + ((W - 10) / Math.max(1, show.length) - bw) / 2;
+      const hgt = (H - B - T) * p.v / max; const last = i === show.length - 1;
+      mk("rect", { x, y: H - B - hgt, width: bw, height: Math.max(2, hgt), rx: 4, fill: last ? "var(--accent)" : "var(--ink)", opacity: last ? 1 : 0.75 });
+      mk("text", { x: x + bw / 2, y: H - B - hgt - 4, "text-anchor": "middle" }, String(p.v));
+      if (i === 0 || last) mk("text", { x: x + bw / 2, y: H - 6, "text-anchor": "middle" }, parse(p.d).toLocaleDateString("de-DE", { day: "numeric", month: "numeric" }));
+    });
+    svg.setAttribute("aria-label", `Verlauf in ${unit}`);
+    return svg;
+  }
+
+  // ---------- Wissen ----------
+  function k(id, title, sub, ...body) { return h("details", { class: "k", "data-id": id }, h("summary", {}, h("div", {}, h("b", { text: title }), h("span", { text: sub }))), h("div", { class: "kbody" }, body)); }
+  const P = t => h("p", { text: t });
+  const UL = (...items) => h("ul", {}, items.map(t => h("li", { text: t })));
+  const BACK = t => h("p", { class: "back" }, h("b", { text: "Für deinen Rücken" }), t);
+  function viewWissen() {
+    const st = stage();
+    const v = h("section", { class: "view" }, h("h1", { class: "page-title", text: "Wissen" }),
+      h("p", { class: "small", style: "margin:0 2px", text: "Alles Wichtige aus Dave Sarics drei Heften, zusammengefasst und auf deinen Rücken abgestimmt." }));
+
+    // stage plan with switch
+    const stagesEl = h("div", { class: "list" });
+    STAGES.forEach(s => stagesEl.append(h("div", { class: "stage " + (s.n < st.n ? "done" : s.n === st.n ? "now" : "") },
+      h("span", { class: "no", text: s.n < st.n ? "✓" : String(s.n) }),
+      h("div", { style: "display:grid;gap:4px" }, h("b", { text: s.name + (s.n === st.n ? " · du bist hier" : "") }), h("span", { class: "small", text: s.text }), h("span", { class: "small", text: "Weiter, wenn: " + s.goal }),
+        s.n !== st.n ? h("button", { class: "text-btn", type: "button", onclick: () => { confirmStage = s.n; render(); }, text: `Zu Stufe ${s.n} wechseln` }) : null))));
+    const conf = confirmStage != null ? h("div", { class: "confirm" }, h("span", { text: `Zu Stufe ${confirmStage} (${STAGES[confirmStage].name}) wechseln?` }),
+      h("div", { class: "btns" }, h("button", { type: "button", onclick: () => { confirmStage = null; render(); }, text: "Abbrechen" }),
+        h("button", { class: "yes", type: "button", onclick: async () => { const n = confirmStage; confirmStage = null; await setMeta({ stage: n, stageStart: today() }); flash("Stufe geändert"); }, text: "Wechseln" }))) : null;
+    v.append(k("plan", "Dein Stufenplan", `Stufe ${st.n}: ${st.name}`,
+      P("Du arbeitest dich in fünf Stufen bis zum vollen TUT100 vor. Weiter geht es erst, wenn dein Rücken das Ziel der Stufe mitmacht. Zurückgehen ist kein Rückschritt."),
+      stagesEl, conf,
+      st.n > 0 ? h("button", { class: "ghost-btn", type: "button", onclick: () => { setMeta({ stage: 0, stageStart: today() }); go("heute"); }, text: "Startwerte neu messen" }) : null));
+
+    v.append(k("tut", "Die Methode in einer Minute", "Was Time Under Tension bedeutet",
+      P("Time Under Tension heißt: Zeit unter Spannung. Statt mehr Gewicht aufzulegen, machst du jede Wiederholung langsamer. Dave zählt dafür hoch und runter: erst 1 Sekunde, dann 2, dann 3, bis er bei 5 Sekunden hoch und 5 runter angekommen ist."),
+      P("Trainiert wird nur mit dem eigenen Körpergewicht, zu Hause oder im Park. Du brauchst eine Klimmzugstange und einen Dip-Barren, sonst nichts."),
+      P("Jede Wiederholung soll aussehen wie die erste: kontrolliert, ohne Schwung und ohne Abfälschen."),
+      BACK("Langsames Tempo ohne Schwung ist für eine empfindliche Bandscheibe ideal. Die Methode passt gut zu dir, solange du bei Bauch und Beinen nicht bis zum totalen Versagen gehst.")));
+
+    v.append(k("modes", "Die drei Trainingsarten", "TUTinfinite20, TUT50 und TUT100",
+      ...["tut20", "tut50", "tut100"].map(m => h("div", { class: "mini" }, h("b", { text: MODES[m].name }), h("span", { text: MODES[m].info }), h("span", { class: "small", text: MODES[m].when }))),
+      P("Welche du wählst, hängt davon ab, wie oft du trainieren kannst. Die App merkt sich deine Wahl und schlägt beim TUT50 jeden Tag die Übung vor, die am längsten her ist.")));
+
+    v.append(k("12w", "Der 12-Wochen-Plan aus dem Anfänger-Guide", "Was in welchen Wochen wichtig ist",
+      h("h4", { text: "Woche 1 bis 4: Gewohnheit aufbauen" }), P("Du legst feste Zeiten fest und trainierst 3- bis 5-mal pro Woche 20 bis 30 Minuten. Jede Wiederholung ist langsam und kontrolliert. Schreib auf, wie es sich anfühlt."),
+      h("h4", { text: "Woche 5 bis 8: Etwas mehr" }), P("Du steigerst um etwa 10 Prozent, zum Beispiel von 20 auf 22 Minuten. Werden die Wiederholungen leicht, machst du sie langsamer. Jetzt übst du gezielt auf den ersten Klimmzug, Chin-Up und Dip hin und lernst die Grundlagen der Ernährung."),
+      h("h4", { text: "Woche 9 bis 12: Tempo durchziehen" }), P("Jede Wiederholung wird bewusst langsam. In den letzten zwei Wochen ziehst du die Intensität an. Danach geht es Richtung TUT100."),
+      BACK("Bei dir ersetzen die Stufen den festen Kalender. Du gehst weiter, wenn dein Rücken mitmacht, nicht nach einer festen Zahl von Wochen.")));
+
+    const core = [
+      ["Klimmzüge", "Rücken", "Dead Hang, Australian Rows und Negatives, bei denen du dich langsam ablässt.", "Gut für dich. Steig mit Beinhilfe ein und lass dich nicht fallen.", "go"],
+      ["Dips", "Brust", "Liegestütze in allen Varianten: normal, breit, eng (Diamond) und mit erhöhten Füßen.", "Mit aufrechtem Oberkörper und schmerzfreier Tiefe in Ordnung.", "hold"],
+      ["Chin-Ups", "Bizeps", "Dead Hang im Untergriff, Negatives, Australian Rows und Trizeps-Dips an einer Bank.", "Gut für dich, ohne Schwung.", "go"],
+      ["Knie-zur-Brust-Crunches und Beinheben", "Bauch", "Plank-Einheiten von 20 bis 45 Minuten mit kurzen Pausen.", "Vorerst nicht. Die Bewegung endet genau dort, wo dein Rücken sich einrollt. Bis Stufe 3 trainierst du den Bauch mit den Big 3, Dead Bug und kurzen Planks.", "stop"],
+      ["Handstand-Liegestütze", "Schultern", "Pike-Liegestütze, dann Handstand-Liegestütze an der Wand.", "Pike-Liegestütze mit gebeugten Knien sind ab Stufe 2 in Ordnung. Den Handstand übst du ab Stufe 3.", "hold"],
+      ["Pistol Squats", "Beine", "Normale Kniebeugen, langsam und tief.", "Langzeitziel. Du kommst über Kniebeugen auf den Stuhl und Box Pistols dorthin.", "stop"],
+      ["Wadenheben", "Waden", "Kann man öfter trainieren als alles andere, zum Beispiel jeden zweiten Tag 15 Minuten.", "Unbedenklich.", "go"]
+    ];
+    v.append(k("core", "Die 7 Kernübungen", "Was Dave macht und was davon für dich passt",
+      P("Diese sieben Übungen machen 99 Prozent von Daves Training aus. Für jede gibt es eine Einstiegsübung, mit der du die Kraft aufbaust."),
+      ...core.map(([n, m, start, back, a]) => h("div", { class: "mini" },
+        h("div", { class: "row" }, h("b", { text: `${n} · ${m}` }), h("span", { class: "tag", style: `--c:var(--${a})`, text: a === "go" ? "jetzt" : a === "hold" ? "angepasst" : "später" })),
+        h("span", { text: "Einstieg: " + start }), h("span", { class: "small", text: back })))));
+
+    v.append(k("rules", "Daves Grundregeln", "Fortschritt, Versagen, Geduld",
+      UL("Jede Wiederholung kontrolliert und stark. Die erste soll aussehen wie die letzte.",
+        "Erst wenn 100 saubere Wiederholungen in unter 45 Minuten gehen, wird das Tempo langsamer.",
+        "Miss nicht in Wochen. Vergleiche nach 3 Monaten, 6 Monaten und einem Jahr.",
+        "Versagen ist bei Dave gewollt: Er geht 20- bis 30-mal pro Training ans Limit.",
+        "Bauch- und Beintage dienen bei ihm als Erholung für den Oberkörper. So schafft er zwei Wochen ohne Ruhetag.",
+        "Am Anfang brauchte auch er zwei oder mehr Ruhetage pro Woche. Hör auf deinen Körper."),
+      BACK("Beim Versagen weichst du ab: Bei Bauch und Beinen hörst du 2 Wiederholungen vorher auf. Wenn der Muskel aufgibt, kippt die Haltung, und dann landet die Last im unteren Rücken.")));
+
+    v.append(k("habits", "Erholung und Gewohnheiten", "Schlaf, Ruhetage, Alkohol",
+      UL("Schlaf hat Vorrang: 8 bis 9 Stunden.",
+        "Brauchst du einen Ruhetag, geh stattdessen 5 bis 10 Kilometer spazieren.",
+        "Eisbäder, Sauna und ähnliche Trends braucht es nicht.",
+        "Probier drei Monate ohne Alkohol. Laut Dave ruiniert Alkohol fast jeden Fortschritt.",
+        "Trainiere jeden Tag zur gleichen Uhrzeit. Dave mag morgens am liebsten.",
+        "Schreib wöchentlich kurz auf, wie es läuft. Die App übernimmt das für dich."),
+      BACK("Trainierst du morgens, dann Bauch und Beine nicht in der ersten Stunde nach dem Aufstehen. Zu dieser Zeit sind die Bandscheiben am empfindlichsten.")));
+
+    v.append(k("food", "Ernährung", "Kalorien, Eiweiß, Diät",
+      P("Dave denkt Kalorien wie einen Eimer. Dein täglicher Bedarf ist der Rand. Füllst du ihn genau, bleibt dein Gewicht gleich. Läuft er über, nimmst du zu. Bleibt er unter dem Rand, nimmst du ab."),
+      h("p", {}, "Deinen Bedarf rechnest du einmal mit einem Kalorienrechner aus, zum Beispiel ", h("a", { href: "https://www.calculator.net/calorie-calculator.html", target: "_blank", rel: "noopener", text: "calculator.net" }), ". Gib deine Aktivität ehrlich an."),
+      h("h4", { text: "Seine drei Regeln" }),
+      UL("Zum Abnehmen 250 bis 500 Kalorien unter dem Bedarf essen.", "Zum Aufbauen 250 bis 500 Kalorien darüber essen.", "Immer 2 Gramm Eiweiß pro Kilogramm Körpergewicht, egal ob Aufbau oder Diät."),
+      h("h4", { text: "Die Cutting-Strategie" }),
+      UL("Eine Diät dauert 4 bis 8 Wochen, danach eine Pause auf Erhaltungsniveau.", "400 bis 500 Kalorien Defizit ergeben etwa 2 Kilogramm pro Monat.", "Täglich 10.000 Schritte, zusätzlich zum Training.", "Rund rechnen: Mahlzeiten in Blöcken von 50 oder 250 Kalorien zählen.", "Drei Wege zum gleichen Ziel: tagsüber wenig und abends viel, gleichmäßig über den Tag verteilt oder im Zickzack mit mehr und weniger an verschiedenen Tagen.", "Getränke möglichst ohne Kalorien. Ein Wochenende mit Bier kann eine ganze Woche Defizit aufheben.", "1 Kilogramm Fett entspricht etwa 7.700 Kalorien."),
+      BACK("Kein Konflikt mit deiner Diagnose. Die 10.000 Schritte sind für deine Bandscheibe sogar einer der wertvollsten Punkte im ganzen Programm.")));
+
+    v.append(k("gear", "Ausrüstung", "Stange, Barren, Einstellungen",
+      P("Du brauchst nur eine Klimmzugstange und einen Dip-Barren. Paralettes und Turnringe sind optional, zum Beispiel für Reisen."),
+      h("h4", { text: "Bullbar 2.0 EXT richtig einstellen" }),
+      UL("Für Chin-Up-Negatives stellst du die Stange ganz nach unten, auf etwa 200 Zentimeter. So kommst du mit Beinhilfe hoch, ohne zu springen.",
+        "Für den Dead Hang stellst du sie so ein, dass die Fußspitzen den Boden gerade noch berühren, etwa 225 bis 235 Zentimeter.",
+        "Für volle Klimmzüge kommt sie ganz nach oben auf 240 Zentimeter.",
+        "Die Dip-Griffe lassen sich auf 37 bis 95 Zentimeter stellen. Unten sind sie für Australian Rows da, oben für erhöhte Liegestütze.")));
+
+    v.append(k("check", "Der Rücken-Check", "Warum die App jeden Morgen fragt",
+      P("Am Morgen nach jedem Training fragt die App, wie es deinem Rücken geht. Das ist dein wichtigstes Messinstrument."),
+      UL("Gut: Du darfst wie geplant weitermachen und steigern.", "Etwas steif: Du bleibst beim nächsten Training auf demselben Stand.", "Schlechter, oder es zieht in Po oder Bein: Du gehst einen Gang zurück. Bleibt es zwei Wochen so, wechselst du eine Stufe zurück."),
+      P("Nach drei Wochen nur mit „Gut“ schlägt dir die App den Wechsel in die nächste Stufe vor. Vor Stufe 3 solltest du einmal beim Physio gewesen sein.")));
+
+    // coach setup (only outside Claude) + profile
+    if (aiSource !== "claude") {
+      const keyIn = h("input", { type: "password", id: "api-key", autocomplete: "off", spellcheck: "false", placeholder: "sk-ant-…", class: "key-in", "aria-label": "API-Schlüssel" });
+      const setup = k("setup", "KI-Coach einrichten", aiSource === "api" ? "Verbunden mit deinem API-Schlüssel" : "Einmal einen API-Schlüssel eintragen",
+        P("Der Coach ist Claude Sonnet 5.5 von Anthropic. Damit er hier mitdenken kann, braucht die App einen eigenen API-Schlüssel. Der Schlüssel bleibt nur auf diesem Handy gespeichert."),
+        h("ol", { class: "steps-list" },
+          h("li", {}, "Öffne ", h("a", { href: "https://console.anthropic.com/settings/keys", target: "_blank", rel: "noopener", text: "console.anthropic.com" }), " und melde dich an oder leg ein Konto an."),
+          h("li", { text: "Lade unter „Billing“ ein kleines Guthaben auf, zum Beispiel 5 Euro, und stell ein monatliches Limit ein." }),
+          h("li", { text: "Erstelle unter „API Keys“ einen neuen Schlüssel und kopiere ihn." }),
+          h("li", { text: "Füg ihn unten ein und tipp auf „Speichern“." })),
+        P("Eine Auswertung kostet grob einen bis drei Cent. Die API wird getrennt von deinem Claude-Abo abgerechnet."),
+        keyIn,
+        h("div", { class: "btn-row" },
+          h("button", { class: "main-btn", type: "button", onclick: () => { const v = $("#api-key").value.trim(); if (!v.startsWith("sk-ant-")) { setupMsg = "Das sieht nicht wie ein Anthropic-Schlüssel aus. Er beginnt mit „sk-ant-“."; render(); return; } setKey(v); ai = apiClient(); aiSource = "api"; setupMsg = "Gespeichert. Tipp auf „Verbindung testen“, um es zu prüfen."; render(); }, text: "Speichern" }),
+          aiSource === "api" ? h("button", { class: "ghost-btn", type: "button", onclick: async () => { setupMsg = "Teste die Verbindung …"; render(); try { await ai("Antworte nur mit dem Wort: Bereit."); setupMsg = "Verbindung steht. Der Coach ist bereit."; } catch (e) { setupMsg = aiErrText(e); } render(); }, text: "Verbindung testen" }) : null,
+          aiSource === "api" ? h("button", { class: "danger", type: "button", onclick: () => { setKey(""); ai = null; aiSource = null; setupMsg = "Schlüssel entfernt."; render(); }, text: "Schlüssel entfernen" }) : null),
+        setupMsg ? h("p", { class: "small", text: setupMsg }) : null);
+      if (openSetup) { setup.open = true; openSetup = false; }
+      v.append(setup);
+    }
+    const prof = h("textarea", { class: "backup ask", id: "profile-in", "aria-label": "Über dich", placeholder: "Zum Beispiel: Diagnosen, frühere Verletzungen, Sportarten von früher, worauf dein Körper empfindlich reagiert." });
+    prof.value = S.meta.profile || "";
+    v.append(k("profile", "Über dich", (S.meta.profile || "").trim() ? "Das weiß der Coach über deinen Körper" : "Noch leer",
+      P("Was hier steht, bekommt der Coach bei jeder Auswertung mit: Diagnose, Vorgeschichte, worauf du reagierst. Es bleibt bei deinen Daten und steht nicht im Code der App."),
+      prof,
+      h("button", { class: "ghost-btn", type: "button", onclick: async () => { try { await setMeta({ profile: $("#profile-in").value.trim() }); profileMsg = "Gespeichert."; } catch (e) { profileMsg = "Nicht gespeichert. Versuch es noch einmal."; } render(); }, text: "Speichern" }),
+      profileMsg ? h("p", { class: "small", text: profileMsg }) : null));
+
+    const mem = S.meta.memory || [];
+    v.append(k("memory", "Was dein Coach über dich weiß", mem.length ? `${mem.length} ${mem.length === 1 ? "Punkt" : "Punkte"}` : "Füllt sich nach den ersten Trainings",
+      P("Nach jedem Training schreibt der Coach auf, was er über dich gelernt hat, zum Beispiel welche Übung dein Handgelenk reizt. Diese Liste bekommt er bei jeder Auswertung wieder mit. Was nicht mehr stimmt, kannst du löschen."),
+      mem.length ? h("div", { class: "list" }, mem.map((m, i) => h("div", { class: "li" }, h("span", { class: "t", style: "font-weight:400", text: m }),
+        h("button", { class: "danger", type: "button", onclick: () => setMeta({ memory: mem.filter((_, j) => j !== i) }), text: "Löschen" })))) : P("Noch leer."),
+      S.meta.coachPlan && (Object.keys(S.meta.coachPlan.notes || {}).length || S.meta.coachPlan.restMin) ? h("div", { class: "mini" }, h("b", { text: "Aktuelle Anpassungen vom Coach" }),
+        Object.entries(S.meta.coachPlan.notes || {}).map(([x, n]) => h("span", { text: `${EX[x]?.name || x}: ${n}` })),
+        S.meta.coachPlan.restMin ? h("span", { text: `Pausen mindestens ${S.meta.coachPlan.restMin} Sekunden.` }) : null,
+        h("button", { class: "danger", type: "button", onclick: () => setMeta({ coachPlan: null }), text: "Anpassungen zurücksetzen" })) : null,
+      ai ? null : P("Der Coach ist noch nicht eingerichtet. Sobald er läuft, füllt sich diese Liste nach jedem Training.")));
+
+    const out = h("textarea", { class: "backup", readonly: true, "aria-label": "Deine Daten als Text", hidden: !backupShown });
+    out.value = backupShown ? JSON.stringify({ app: "tut100-weg", sessions: S.sessions, measures: S.measures, meta: S.meta }) : "";
+    const inp = h("textarea", { class: "backup", placeholder: "Gesicherten Text hier einfügen", "aria-label": "Gesicherte Daten einfügen", id: "backup-in" });
+    const msg = h("p", { class: "small", text: backupMsg || "" });
+    v.append(k("data", "Deine Daten sichern", "Kopieren und auf einem anderen Gerät einfügen",
+      P("Deine Trainings sind in dieser App gespeichert. Mit diesen zwei Knöpfen kopierst du alles als Text, zum Beispiel in eine Notiz, und spielst es später oder auf einem anderen Gerät wieder ein."),
+      h("button", { class: "ghost-btn", type: "button", onclick: async () => {
+        const txt = JSON.stringify({ app: "tut100-weg", sessions: S.sessions, measures: S.measures, meta: S.meta });
+        try { await navigator.clipboard.writeText(txt); backupMsg = "Kopiert. Füg den Text jetzt in eine Notiz ein."; backupShown = false; }
+        catch (e) { backupShown = true; backupMsg = "Kopieren ging nicht automatisch. Markier den Text unten und kopier ihn selbst."; }
+        render();
+      }, text: "Daten kopieren" }), out,
+      inp,
+      h("button", { class: "ghost-btn", type: "button", onclick: async () => {
+        let data; try { data = JSON.parse($("#backup-in").value); } catch (e) { backupMsg = "Der Text ist unvollständig. Kopier ihn noch einmal komplett."; render(); return; }
+        if (!data || data.app !== "tut100-weg") { backupMsg = "Das sieht nicht nach Daten aus dieser App aus."; render(); return; }
+        try {
+          for (const s of data.sessions || []) await put("sessions", s.id, s);
+          for (const m of data.measures || []) await put("measures", m.id, m);
+          if (data.meta) await setMeta(data.meta);
+          backupMsg = `Eingespielt: ${(data.sessions || []).length} Trainings und ${(data.measures || []).length} Messungen.`;
+        } catch (e) { backupMsg = "Einspielen hat nicht geklappt. Bitte versuch es noch einmal."; }
+        render();
+      }, text: "Daten einspielen" }), msg));
+
+    v.append(k("red", "Warnzeichen", "Wann du sofort zum Arzt gehst",
+      UL("Taubheit oder Kribbeln in Bein, Fuß oder Gesäß, das nicht nach wenigen Minuten verschwindet.", "Kraftverlust im Bein oder Fuß, zum Beispiel wenn der Zehenstand nicht mehr geht.", "Taubheit im Intimbereich oder Probleme mit Blase oder Darm. Dann sofort in die Notaufnahme.", "Nächtliche Schmerzen, die in keiner Lage nachlassen.")));
+    return v;
+  }
+
+  // ============ Routing ============
+  const TABS = ["heute", "training", "verlauf", "wissen"];
+  function go(t) { if (location.hash !== "#" + t) location.hash = t; else { tab = t; render(); } }
+  function route() { const t = location.hash.slice(1); tab = TABS.includes(t) ? t : "heute"; if (tab !== "heute") savedNote = null; discardAsk = false; render(); window.scrollTo(0, 0); }
+  window.addEventListener("hashchange", route);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) render(); });
+
+  // ============ Start ============
+  const local = lsGet(LS_DATA); if (local) Object.assign(S, local);
+  route();
+  if (!window.claude && getKey()) { ai = apiClient(); aiSource = "api"; }
+  (async () => {
+    let s = null; try { s = await window.claude?.use?.("sample"); } catch (e) { s = null; }
+    if (s) { ai = s; aiSource = "claude"; } else if (getKey()) { ai = apiClient(); aiSource = "api"; }
+    render();
+  })();
+  (async () => {
+    try { db = await window.claude?.use?.("db"); } catch (e) { db = null; }
+    if (!db) return;
+    const fail = () => flash("Verbindung gestört");
+    db.collection("sessions").onSnapshot(s => { S.sessions = s.docs.map(d => d.data()).filter(Boolean); render(); }, fail);
+    db.collection("measures").onSnapshot(s => { S.measures = s.docs.map(d => d.data()).filter(Boolean); render(); }, fail);
+    db.doc("meta/main").onSnapshot(s => { S.meta = s.exists ? Object.assign({ stage: 0, stageStart: today(), mode: "tut20" }, s.data()) : { stage: 0, stageStart: today(), mode: "tut20" }; render(); }, fail);
+  })();
+})();
+</script>
+
+</body>
+</html>
