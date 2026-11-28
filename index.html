@@ -82,7 +82,7 @@ a { color: var(--accent); }
 
 /* hero */
 .kicker { font-size: 14px; font-weight: 600; color: var(--muted); }
-.big { font-family: var(--display); font-stretch: 125%; font-weight: 900; font-size: clamp(38px, 11.5vw, 54px); line-height: 0.92; margin: 0; text-transform: uppercase; overflow-wrap: anywhere; }
+.big { font-family: var(--display); font-stretch: 125%; font-weight: 900; font-size: clamp(24px, calc((100vw - 76px) / 9.8), 52px); line-height: 0.92; margin: 0; text-transform: uppercase; white-space: nowrap; }
 .path { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
 .path i { height: 8px; border-radius: 99px; background: var(--line); display: block; }
 .path i.done { background: var(--ink); }
@@ -455,23 +455,29 @@ details.k > summary span { font-size: 13.5px; color: var(--muted); }
 
   // ---- smart: rest that adapts so a single-exercise session lands near the planned time ----
   const planMin = mode => mode === "tut100" ? 45 : 25;
+  // Dave: max. 30 s between sets, the session gets harder through a slower tempo, not longer rests.
+  // Exceptions for the back: exercises that load trunk and legs get 45 s (form before density),
+  // and any set that collapses below 3 reps (or half the first set) earns 45 s.
+  const BACK_EX = ["boxsquat", "split", "boxpistol", "pistol", "kneeraise", "kneechest", "plank", "deadbug", "bridge", "wallhs", "hspu"];
   function restSecs(k) {
-    if (D.mode === "tut20" || !MODES[D.mode]) return 30;
-    const T = MODES[D.mode].target, sets = D.sets[k] || [], left = T - sum(sets);
-    if (left <= 0) return 0;
-    const t = tempoFor(D.mode, k).t;
-    const recent = sets.slice(-3); const avg = Math.max(1, sum(recent) / Math.max(1, recent.length));
-    const setsLeft = Math.ceil(left / avg);
-    const timeLeft = planMin(D.mode) * 60 - elapsed() / 1000;
-    const r = (timeLeft - left * 2 * t) / setsLeft;
-    const floor = Math.max(30, Number(S.meta.coachPlan?.restMin) || 30);
-    return Math.round(Math.max(floor, Math.min(Math.max(90, floor), r)) / 5) * 5;
+    D.restWhy = "";
+    if (!MODES[D.mode]) return 30;
+    const sets = D.sets[k] || [];
+    if (D.mode !== "tut20" && sum(sets) >= MODES[D.mode].target) return 0;
+    if (BACK_EX.includes(k)) {
+      const coach = Number(S.meta.coachPlan?.restMin) || 0;
+      D.restWhy = "Rumpf und Beine: etwas mehr Pause, damit die Haltung sauber bleibt.";
+      return Math.max(45, Math.min(90, coach));
+    }
+    const first = sets[0] || 0, last = sets[sets.length - 1] || 0;
+    if (sets.length >= 2 && (last < 3 || last < first / 2)) { D.restWhy = "Dein letzter Satz war klein. Etwas mehr Pause, damit der nächste sauber wird."; return 45; }
+    return 30;
   }
   function paceText(k) {
     const T = MODES[D.mode].target, done = sum(D.sets[k]); if (!done || done >= T) return null;
     const expected = T * (elapsed() / 60000) / planMin(D.mode);
-    if (done > expected * 1.15) return `Du bist schneller als geplant. Die Pausen werden länger, damit deine Sätze groß bleiben und du nach etwa ${planMin(D.mode)} Minuten bei ${T} ankommst.`;
-    if (done < expected * 0.85) return `Du liegst hinter dem Plan. Die Pausen werden kürzer, höchstens aber auf 30 Sekunden.`;
+    if (done > expected * 1.15) return `Du bist schneller als geplant. Bei Dave ist das kein Problem: Schaffst du die ${T} in unter ${planMin(D.mode)} Minuten, wird jede Wiederholung beim nächsten Mal eine Sekunde langsamer. Die Pausen bleiben kurz.`;
+    if (done < expected * 0.85) return "Du liegst hinter dem Plan. Bleib trotzdem sauber und mach die Sätze nicht größer, als die Technik hergibt.";
     return `Du liegst gut im Plan für etwa ${planMin(D.mode)} Minuten.`;
   }
 
@@ -527,7 +533,7 @@ details.k > summary span { font-size: 13.5px; color: var(--muted); }
     return call;
   }
   const DIAG = () => (S.meta.profile || "").trim() || "Keine Angaben zur Person hinterlegt. Gehe von einer empfindlichen Lendenwirbelsäule aus.";
-  const RULES = "Programm: TUT100-Methode von Dave Saric (nur Körpergewicht, Time Under Tension). TUTinfinite20 = 20-Min.-Zirkel, 3x/Woche. TUT50 = 1 Übung, 50 langsame Wdh. in 20-30 Min.; schafft man 50 in unter 25 Min., wird jede Wdh. 1 Sek. langsamer (bis 5 s). TUT100 = 100 Wdh. in 45-60 Min. Angepasst an den Rücken des Nutzers in Stufen: 0 Startwerte, 1 Anfänger (Liegestütze erhöht, Kniebeuge auf Stuhl, Australian Rows, Chin-Up-Negatives, kurze Planks), 2 Grundlage, 3 Beugung unter leichter Last (Box Pistol, Knieheben im Stütz), 4 volles TUT100 mit Pistol Squats und Knie-zur-Brust-Crunches. Regeln: Bei Bauch und Beinen 2 Wdh. vor dem Versagen aufhören. Keine Beugung unter Last vor Stufe 3. Rücken-Check am Morgen danach (gut / steif / schlechter) steuert die Steigerung. Pausen in der App passen sich an (30-90 s), damit 50 Wdh. etwa 25 Min. dauern. Ausrüstung: Bullbar 2.0 EXT mit Klimmzugstange (200-240 cm) und Dip-Griffen (37-95 cm).";
+  const RULES = "Programm: TUT100-Methode von Dave Saric (nur Körpergewicht, Time Under Tension). TUTinfinite20 = 20-Min.-Zirkel, 3x/Woche. TUT50 = 1 Übung, 50 langsame Wdh. in 20-30 Min.; schafft man 50 in unter 25 Min., wird jede Wdh. 1 Sek. langsamer (bis 5 s). TUT100 = 100 Wdh. in 45-60 Min. Angepasst an den Rücken des Nutzers in Stufen: 0 Startwerte, 1 Anfänger (Liegestütze erhöht, Kniebeuge auf Stuhl, Australian Rows, Chin-Up-Negatives, kurze Planks), 2 Grundlage, 3 Beugung unter leichter Last (Box Pistol, Knieheben im Stütz), 4 volles TUT100 mit Pistol Squats und Knie-zur-Brust-Crunches. Regeln: Bei Bauch und Beinen 2 Wdh. vor dem Versagen aufhören. Keine Beugung unter Last vor Stufe 3. Rücken-Check am Morgen danach (gut / steif / schlechter) steuert die Steigerung. Pausen nach Dave: höchstens 30 s zwischen den Sätzen; schwerer wird es über langsameres Tempo, nicht über längere Pausen. Ausnahme für den Rücken: Übungen für Rumpf und Beine bekommen 45 s, und nach einem Satz unter 3 Wdh. gibt es 45 s. Ausrüstung: Bullbar 2.0 EXT mit Klimmzugstange (200-240 cm) und Dip-Griffen (37-95 cm).";
   function sessionLine(s) {
     const sets = Object.entries(s.sets || {}).map(([k, a]) => `${EX[k]?.name || k}: ${a.join("/")}`).join("; ") || Object.entries(s.exercises || {}).map(([k, v]) => `${EX[k]?.name || k}: ${v}`).join("; ");
     return `${s.date} · Stufe ${s.stage} · ${MODES[s.mode]?.name || "Zirkel"}${s.focus ? " · " + (EX[s.focus]?.name || s.focus) : ""} · ${s.minutes || "?"} Min.${s.tempo ? " · Tempo " + s.tempo + " s" : ""} · Sätze ${sets} · Rücken beim Training ${{ 0: "nichts", 3: "leicht", 6: "deutlich", 9: "stark" }[s.pain] ?? "?"} · Gezwickt: ${(s.niggles || []).map(n => NIGGLES[n]?.name || n).join(", ") || "nichts"} · Rücken-Check am Morgen danach: ${s.check ? CHECK[s.check][0] : "noch offen"}`;
@@ -543,7 +549,7 @@ details.k > summary span { font-size: 13.5px; color: var(--muted); }
     const s = S.sessions.find(x => x.id === id); if (!s) return;
     coachBusy = id; coachErr = null; render();
     const allowed = Object.keys(EX).join(", ");
-    const prompt = `Du bist der persönliche Trainings-Coach in der App "Weg zu TUT100". Du kennst die TUT100-Methode, Calisthenics, Physiotherapie bei Bandscheibenproblemen (McGill-Prinzipien) und typische Überlastungen wie Handgelenk-, Ellenbogen-, Schulter- und Knieprobleme beim Körpergewichtstraining. Du stellst keine Diagnosen und verweist bei Warnzeichen (Taubheit, Kraftverlust, Blase/Darm, anhaltendes Ausstrahlen ins Bein) an einen Arzt.\n\n${contextText()}\n\nGERADE BEENDETES TRAINING:\n${sessionLine(s)}\n\nAUFGABE: Werte dieses Training im Licht der bisherigen Daten aus. Schau auf Satzverlauf, Tempo, Dauer, Pausen, Rücken und Gezwicktes. Wenn etwas gezwickt hat, erkläre, woran das bei dieser Übung typischerweise liegt, worauf er achten soll, was konkret hilft (Technik, Griff, Variante, Aufwärmen, Pause) und ab wann er die Übung aussetzen sollte. Leite ab, was beim nächsten Training anders sein soll. Schreib auf Deutsch, duze den Nutzer, in ganzen, klaren Sätzen, ohne Fachjargon und ohne Übertreibung.\n\nAntworte nur mit JSON in genau dieser Form:\n{"headline": "ein Satz als Überschrift", "observations": ["2 bis 4 Beobachtungen, je 1-2 Sätze, mit Bezug auf die Zahlen"], "niggles": [{"area": "z. B. Handgelenk", "why": "warum das typischerweise passiert", "watch": "worauf achten", "do": ["konkrete Maßnahmen"], "stop_if": "wann aussetzen oder zum Arzt"}], "adjustments": [{"what": "was sich beim nächsten Training ändert", "why": "warum"}], "exercise_notes": {"push": "kurzer Technik- oder Varianten-Hinweis für diese Übung beim nächsten Training"}, "rest_min_seconds": null, "memory": ["aktualisierte Liste mit höchstens 10 kurzen, dauerhaft nützlichen Fakten über den Nutzer, inklusive der bisherigen, die noch stimmen"]}\nRegeln für das JSON: niggles ist eine leere Liste, wenn nichts gezwickt hat. exercise_notes nur mit diesen Schlüsseln: ${allowed}. rest_min_seconds ist eine Zahl zwischen 30 und 120, wenn die Pausen-Uhr beim nächsten Mal mindestens so lange Pause geben soll, sonst null.`;
+    const prompt = `Du bist der persönliche Trainings-Coach in der App "Weg zu TUT100". Du kennst die TUT100-Methode, Calisthenics, Physiotherapie bei Bandscheibenproblemen (McGill-Prinzipien) und typische Überlastungen wie Handgelenk-, Ellenbogen-, Schulter- und Knieprobleme beim Körpergewichtstraining. Du stellst keine Diagnosen und verweist bei Warnzeichen (Taubheit, Kraftverlust, Blase/Darm, anhaltendes Ausstrahlen ins Bein) an einen Arzt.\n\n${contextText()}\n\nGERADE BEENDETES TRAINING:\n${sessionLine(s)}\n\nNÄCHSTES TEMPO LAUT APP-REGEL (Daves Regel, wird automatisch gesetzt, nicht widersprechen): ${s.focus && s.mode !== "tut20" ? tempoFor(s.mode, s.focus).t + " Sekunden hoch und runter für " + (EX[s.focus]?.name || s.focus) : "nicht relevant"}\n\nAUFGABE: Werte dieses Training im Licht der bisherigen Daten aus. Schau auf Satzverlauf, Tempo, Dauer, Pausen, Rücken und Gezwicktes. Wenn etwas gezwickt hat, erkläre, woran das bei dieser Übung typischerweise liegt, worauf er achten soll, was konkret hilft (Technik, Griff, Variante, Aufwärmen, Pause) und ab wann er die Übung aussetzen sollte. Leite ab, was beim nächsten Training anders sein soll. Schreib auf Deutsch, duze den Nutzer, in ganzen, klaren Sätzen, ohne Fachjargon und ohne Übertreibung.\n\nAntworte nur mit JSON in genau dieser Form:\n{"headline": "ein Satz als Überschrift", "observations": ["2 bis 4 Beobachtungen, je 1-2 Sätze, mit Bezug auf die Zahlen"], "niggles": [{"area": "z. B. Handgelenk", "why": "warum das typischerweise passiert", "watch": "worauf achten", "do": ["konkrete Maßnahmen"], "stop_if": "wann aussetzen oder zum Arzt"}], "adjustments": [{"what": "was sich beim nächsten Training ändert", "why": "warum"}], "exercise_notes": {"push": "kurzer Technik- oder Varianten-Hinweis für diese Übung beim nächsten Training"}, "rest_min_seconds": null, "memory": ["aktualisierte Liste mit höchstens 10 kurzen, dauerhaft nützlichen Fakten über den Nutzer, inklusive der bisherigen, die noch stimmen"]}\nRegeln für das JSON: niggles ist eine leere Liste, wenn nichts gezwickt hat. exercise_notes nur mit diesen Schlüsseln: ${allowed}. rest_min_seconds bleibt null, außer bei Übungen für Rumpf und Beine, wo der Rücken es braucht: dann eine Zahl zwischen 45 und 90. Für Oberkörper-Übungen gilt Daves Regel von höchstens 30 Sekunden Pause.`;
     try {
       const res = await ai.json(prompt, AI_OPTS);
       if (!res || typeof res !== "object" || !res.headline) throw { code: "invalid_json" };
@@ -583,6 +589,35 @@ details.k > summary span { font-size: 13.5px; color: var(--muted); }
       c.adjustments.length ? h("div", { class: "mini" }, h("b", { text: "Das ändert sich beim nächsten Mal" }), h("ul", {}, c.adjustments.map(a => h("li", { text: a.what + (a.why ? " " + a.why : "") })))) : null);
   }
 
+  // ---- one-time transfer of data from the Claude version: encrypted seed.json next to the page ----
+  let seedAvail = false, seedMsg = "", seedBusy = false;
+  const SEED_DONE = "tut100-seed-done";
+  const seedDone = () => { try { return localStorage.getItem(SEED_DONE) === "1"; } catch (e) { return true; } };
+  async function checkSeed() {
+    if (window.claude || seedDone()) return;
+    try { const r = await fetch("seed.json", { cache: "no-store" }); seedAvail = r.ok; } catch (e) { seedAvail = false; }
+    if (seedAvail) render();
+  }
+  async function loadSeed(pw) {
+    if (seedBusy) return; seedBusy = true; seedMsg = "Entschlüssele …"; render();
+    try {
+      const enc = await (await fetch("seed.json", { cache: "no-store" })).json();
+      const b = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+      const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw.trim()), "PBKDF2", false, ["deriveKey"]);
+      const key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: b(enc.salt), iterations: enc.iter, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+      let plain;
+      try { plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b(enc.iv) }, key, b(enc.ct)); }
+      catch (e) { seedMsg = "Das Passwort stimmt nicht. Achte auf die Bindestriche."; return; }
+      const data = JSON.parse(new TextDecoder().decode(plain));
+      for (const s of data.sessions || []) await put("sessions", s.id, s);
+      for (const m of data.measures || []) await put("measures", m.id, m);
+      if (data.meta) await setMeta(data.meta);
+      try { localStorage.setItem(SEED_DONE, "1"); } catch (e) {}
+      seedAvail = false; seedMsg = ""; flash(`${(data.sessions || []).length} Training und Startwerte übernommen`);
+    } catch (e) { seedMsg = "Das Laden hat nicht geklappt. Bist du online?"; }
+    finally { seedBusy = false; render(); }
+  }
+
   // ---- smart: little aches the user reports, and which exercises they touch ----
   const NIGGLES = {
     hand: { name: "Handgelenk", ex: ["push", "dips", "pike", "hspu", "plank", "wallhs"], tip: "Dein Handgelenk hat gezwickt. Mach Liegestütze an den Dip-Griffen der Bullbar oder auf den Fäusten, dann bleibt das Handgelenk gerade. Wird es in ein paar Tagen nicht besser, lass Liegestütze eine Woche weg und trainiere stattdessen Rudern." },
@@ -618,7 +653,7 @@ details.k > summary span { font-size: 13.5px; color: var(--muted); }
         out.lines.push(`Diesmal waren es ${total} von ${T}. Das Tempo bleibt bei ${t} Sekunden, und das Ziel bleibt ${T}.`);
       }
       if (sets.length >= 4 && sets[sets.length - 1] <= sets[0] / 2) {
-        out.lines.push("Deine Sätze sind schnell kleiner geworden. Das liegt meist an zu kurzen Pausen. Die Pausen-Uhr plant beim nächsten Mal längere Pausen ein, damit die Sätze größer bleiben und du nicht nur noch Dreier-Sätze machst.");
+        out.lines.push(`Deine Sätze sind schnell kleiner geworden. Dave würde trotzdem bei 30 Sekunden Pause bleiben. Sein Trick: den ersten Satz nicht ausreizen. Fang mit etwa zwei Dritteln deiner Höchstzahl an, bei dir also ${Math.max(3, Math.round(sets[0] * 0.66))} statt ${sets[0]}, dann bleiben die Sätze gleichmäßiger. Fällt ein Satz unter 3 Wiederholungen, gibt dir die Pausen-Uhr 45 Sekunden.`);
       }
     } else if (s.mode === "tut20") {
       out.title = m >= 20 ? "Zirkel geschafft" : "Kürzer als geplant";
@@ -662,6 +697,15 @@ details.k > summary span { font-size: 13.5px; color: var(--muted); }
       h("h1", { class: "big", text: st.name }),
       h("div", { class: "path", "aria-hidden": "true" }, STAGES.map(s => h("i", { class: s.n < st.n ? "done" : s.n === st.n ? "now" : "" }))),
       h("div", { class: "goal" }, h("span", { text: st.goal }), st.n === 1 ? h("strong", { text: `${Math.min(greenWeeks(), 3)} / 3` }) : null)));
+
+    // one-time data transfer
+    if (seedAvail) {
+      const pwIn = h("input", { type: "text", id: "seed-pw", class: "key-in", autocomplete: "off", autocapitalize: "none", spellcheck: "false", placeholder: "wort-wort-wort-wort-00", "aria-label": "Passwort" });
+      v.append(h("div", { class: "card coach-card" }, h("h2", { text: "Deine Daten übernehmen" }),
+        h("p", { text: "Dein Training, deine Startwerte und alles, was der Coach über dich weiß, liegen verschlüsselt bereit. Gib das Passwort aus dem Chat ein, dann holt die App alles auf dieses Handy." }),
+        pwIn, h("button", { class: "main-btn", type: "button", disabled: seedBusy, onclick: () => loadSeed($("#seed-pw").value), text: "Daten übernehmen" }),
+        seedMsg ? h("p", { class: "small", text: seedMsg }) : null));
+    }
 
     // rücken-check
     const pc = pending();
@@ -1175,6 +1219,7 @@ details.k > summary span { font-size: 13.5px; color: var(--muted); }
   const local = lsGet(LS_DATA); if (local) Object.assign(S, local);
   route();
   if (!window.claude && getKey()) { ai = apiClient(); aiSource = "api"; }
+  checkSeed();
   (async () => {
     let s = null; try { s = await window.claude?.use?.("sample"); } catch (e) { s = null; }
     if (s) { ai = s; aiSource = "claude"; } else if (getKey()) { ai = apiClient(); aiSource = "api"; }
