@@ -38,5 +38,20 @@ def main():
     print("index.html gebaut aus", SRC)
 
 
+def from_repo():
+    """Holt Änderungen, die in der App selbst gemacht wurden, zurück in die App-Datei.
+
+    Vor jeder Arbeit am Mac ausführen:  python3 build.py --from-repo
+    """
+    import subprocess
+    subprocess.run(["git", "-C", str(HERE), "pull", "-q"], check=True)
+    html = (HERE / "index.html").read_text(encoding="utf-8")
+    start = html.index("<body>\n") + len("<body>\n")
+    end = html.rindex(TAIL)
+    SRC.write_text(html[start:end], encoding="utf-8")
+    print("App-Datei aktualisiert aus index.html:", SRC)
+
+
 if __name__ == "__main__":
-    main()
+    import sys
+    from_repo() if "--from-repo" in sys.argv else main()

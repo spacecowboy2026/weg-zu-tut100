@@ -199,6 +199,10 @@ a { color: var(--accent); }
 @keyframes pulse { 50% { opacity: .45; } }
 @media (prefers-reduced-motion: reduce) { .thinking { animation: none; } }
 .answer-text { white-space: pre-wrap; margin: 0; font-size: 15px; }
+.preview { position: fixed; inset: 0; z-index: 20; background: var(--bg); display: grid; grid-template-rows: auto minmax(0, 1fr); padding-top: env(safe-area-inset-top, 0px); }
+.preview-bar { display: flex; align-items: center; gap: 12px; padding: 10px max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px)); background: var(--card); border-bottom: 1px solid var(--line); }
+.preview-bar .small { flex: 1; }
+.preview-frame { width: 100%; height: 100%; border: 0; background: var(--bg); }
 .key-in { width: 100%; height: 48px; border: 1.5px solid var(--line); border-radius: 12px; padding: 0 12px; font: 15px ui-monospace, Menlo, monospace; background: var(--card); color: var(--ink); }
 .btn-row { display: grid; gap: 8px; }
 .steps-list { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
@@ -272,6 +276,7 @@ details.k > summary span { font-size: 13.5px; color: var(--muted); }
   <div class="top"><span class="logo"><b>TUT</b>Weg zu 100</span><span class="saved" id="saved"></span></div>
   <main id="main"></main>
 </div>
+<div id="overlay"></div>
 
 <div class="clock" id="clock" hidden>
   <div class="clock-inner">
@@ -514,7 +519,7 @@ details.k > summary span { font-size: 13.5px; color: var(--muted); }
           method: "POST", signal: o.signal,
           headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2026-10-21",
             "anthropic-beta": "server-side-fallback-2026-07-01", "anthropic-dangerous-direct-browser-access": "true" },
-          body: JSON.stringify({ model: "claude-sonnet-5-5", max_tokens: 8000, output_config: { effort: "medium" }, fallbacks: "default",
+          body: JSON.stringify({ model: "claude-sonnet-5-5", max_tokens: o.maxTokens || 8000, output_config: { effort: o.effort || "medium" }, fallbacks: "default",
             messages: [{ role: "user", content: prompt }] })
         });
       } catch (e) { throw { code: e && e.name === "AbortError" ? "cancelled" : "network" }; }
@@ -618,6 +623,140 @@ details.k > summary span { font-size: 13.5px; color: var(--muted); }
     finally { seedBusy = false; render(); }
   }
 
+  // ---- "App anpassen": Claude changes this app's own code, the change is committed to GitHub ----
+  const GH_TOKEN_LS = "tut100-gh-token", LAST_CHANGE_LS = "tut100-last-change";
+  const ghToken = () => { try { return localStorage.getItem(GH_TOKEN_LS) || ""; } catch (e) { return ""; } };
+  function ghRepo() {
+    const m = location.hostname.match(/^([^.]+)\.github\.io$/);
+    if (m) { const repo = location.pathname.split("/").filter(Boolean)[0]; if (repo) return { owner: m[1], repo }; }
+    try { const o = JSON.parse(localStorage.getItem("tut100-gh-repo") || "null"); if (o && o.owner && o.repo) return o; } catch (e) {}
+    return null;
+  }
+  const b64ToText = b => new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g, "")), c => c.charCodeAt(0)));
+  function textToB64(t) { const bytes = new TextEncoder().encode(t); let bin = ""; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(bin); }
+  async function gh(path, opts = {}) {
+    const r = await fetch("https://api.github.com" + path, Object.assign({}, opts, { headers: Object.assign({ "Authorization": "Bearer " + ghToken(), "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" }, opts.headers || {}) }));
+    const data = await r.json().catch(() => null);
+    if (!r.ok) throw { code: r.status === 401 || r.status === 403 || r.status === 404 ? "gh_auth" : "gh_error", status: r.status, message: data?.message };
+    return data;
+  }
+  const ED = { busy: false, step: "", request: "", proposal: null, msg: "", preview: false };
+  const ghErrText = e => e && e.code === "gh_auth" ? "GitHub lehnt den Zugriff ab. Prüf den GitHub-Schlüssel: Er braucht für dieses Repository das Recht „Contents: Read and write“." : e && e.code === "gh_error" ? "GitHub hat einen Fehler gemeldet. Versuch es gleich noch einmal." : aiErrText(e);
+  function checkScripts(html) {
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    for (const sc of doc.querySelectorAll("script:not([src])")) { try { new Function(sc.textContent); } catch (e) { return "Im geänderten Code ist ein Syntaxfehler: " + e.message; } }
+    for (const must of ['id="main"', "tut100-weg-v2", "tut100-anthropic-key", "function render()"]) if (!html.includes(must)) return "Die Änderung würde einen wichtigen Teil der App entfernen (" + must + ").";
+    return null;
+  }
+  async function proposeChange(request) {
+    const repo = ghRepo(); if (!repo || !ghToken() || !ai || ED.busy || !request.trim()) return;
+    ED.busy = true; ED.msg = ""; ED.proposal = null; ED.step = "Lade den aktuellen Code von GitHub …"; render();
+    try {
+      const file = await gh(`/repos/${repo.owner}/${repo.repo}/contents/index.html`);
+      const html = b64ToText(file.content);
+      ED.step = "Claude überlegt sich die Änderung. Das dauert ein bis zwei Minuten …"; render();
+      const prompt = `Du bist ein sorgfältiger Frontend-Entwickler. Unten steht der komplette Code einer persönlichen Trainings-App (eine einzige HTML-Datei mit CSS und JavaScript, läuft auf GitHub Pages auf dem iPhone). Der Nutzer möchte eine Änderung. Setze sie mit möglichst kleinen, gezielten Eingriffen um.
+
+REGELN
+- Ändere nur, was für den Wunsch nötig ist. Behalte Stil, Farben, Schriften und Aufbau bei.
+- Die gespeicherten Daten müssen weiter funktionieren: localStorage-Schlüssel, Feldnamen und Datenformen nicht umbenennen oder entfernen.
+- Den Umgang mit API-Schlüssel und GitHub-Schlüssel, die Funktion „App anpassen“ und die Datensicherung nicht entfernen oder schwächen.
+- Keine persönlichen Daten (Name, Diagnose, Gesundheitsdaten) in den Code schreiben. Die Seite ist öffentlich; Persönliches gehört in die Daten auf dem Gerät.
+- Keine externen Skripte hinzufügen. Texte auf Deutsch, in ganzen, klaren Sätzen, Anrede „du“.
+- Die Trainingslogik folgt Dave Sarics TUT-Methode und den Rücken-Regeln im Code. Wenn der Wunsch dem widerspricht, setz ihn trotzdem um, aber nenne das in "warnings".
+- Wenn der Wunsch unklar ist oder sich nicht sinnvoll umsetzen lässt, gib leere "edits" zurück und erkläre es in "summary".
+
+FORMAT
+Antworte nur mit JSON: {"summary": "1-3 Sätze, was sich für den Nutzer ändert", "warnings": ["optional"], "edits": [{"find": "exakter Textausschnitt aus dem Code, der genau einmal vorkommt, mit genug Kontext", "replace": "neuer Text"}]}
+"find" muss Zeichen für Zeichen im Code vorkommen (inklusive Einrückung) und eindeutig sein. Mehrere kleine Edits sind besser als ein großer.
+
+WUNSCH DES NUTZERS
+${request.trim()}
+
+AKTUELLER CODE
+${html}`;
+      const res = await ai.json(prompt, { maxTokens: 16000, effort: "high" });
+      const edits = Array.isArray(res?.edits) ? res.edits.filter(e => e && typeof e.find === "string" && typeof e.replace === "string" && e.find) : [];
+      if (!edits.length) { ED.msg = String(res?.summary || "Claude hat keine Änderung vorgeschlagen."); return; }
+      let next = html; const problems = [];
+      edits.forEach((e, i) => { const n = next.split(e.find).length - 1; if (n !== 1) problems.push(`Schritt ${i + 1} passt nicht eindeutig zum Code (${n}× gefunden).`); else next = next.replace(e.find, () => e.replace); });
+      if (problems.length) { ED.msg = "Die Änderung ließ sich nicht sauber einsetzen. " + problems.join(" ") + " Formulier den Wunsch etwas genauer und versuch es noch einmal."; return; }
+      const bad = checkScripts(next);
+      if (bad) { ED.msg = bad + " Es wurde nichts geändert. Versuch es noch einmal oder formulier den Wunsch anders."; return; }
+      ED.proposal = { summary: String(res.summary || ""), warnings: (res.warnings || []).map(String), edits, before: html, after: next, sha: file.sha, request: request.trim() };
+    } catch (e) { ED.msg = e && String(e.code || "").startsWith("gh_") ? ghErrText(e) : aiErrText(e); }
+    finally { ED.busy = false; ED.step = ""; render(); }
+  }
+  async function applyChange() {
+    const repo = ghRepo(), P = ED.proposal; if (!repo || !P || ED.busy) return;
+    ED.busy = true; ED.step = "Speichere die neue Version auf GitHub …"; render();
+    try {
+      const res = await gh(`/repos/${repo.owner}/${repo.repo}/contents/index.html`, { method: "PUT", body: JSON.stringify({ message: "App angepasst: " + P.request.slice(0, 120), content: textToB64(P.after), sha: P.sha }) });
+      try { localStorage.setItem(LAST_CHANGE_LS, JSON.stringify({ summary: P.summary, at: new Date().toISOString(), before: P.before, sha: res.content.sha })); } catch (e) {}
+      ED.proposal = null; ED.request = ""; ED.msg = "Gespeichert. In ein bis zwei Minuten ist die neue Version online. Dann tippst du auf „App neu laden“.";
+    } catch (e) { ED.msg = e && e.status === 409 ? "Der Code hat sich inzwischen geändert. Lass die Änderung bitte noch einmal vorschlagen." : ghErrText(e); }
+    finally { ED.busy = false; ED.step = ""; render(); }
+  }
+  async function undoChange() {
+    const repo = ghRepo(); let last = null; try { last = JSON.parse(localStorage.getItem(LAST_CHANGE_LS) || "null"); } catch (e) {}
+    if (!repo || !last || ED.busy) return;
+    ED.busy = true; ED.step = "Stelle die vorige Version wieder her …"; render();
+    try {
+      const cur = await gh(`/repos/${repo.owner}/${repo.repo}/contents/index.html`);
+      await gh(`/repos/${repo.owner}/${repo.repo}/contents/index.html`, { method: "PUT", body: JSON.stringify({ message: "Änderung rückgängig: " + last.summary.slice(0, 100), content: textToB64(last.before), sha: cur.sha }) });
+      try { localStorage.removeItem(LAST_CHANGE_LS); } catch (e) {}
+      ED.msg = "Die vorige Version ist wiederhergestellt. In ein bis zwei Minuten ist sie online.";
+    } catch (e) { ED.msg = ghErrText(e); }
+    finally { ED.busy = false; ED.step = ""; render(); }
+  }
+  function editSection() {
+    const repo = ghRepo(); let last = null; try { last = JSON.parse(localStorage.getItem(LAST_CHANGE_LS) || "null"); } catch (e) {}
+    const body = [P("Hier beschreibst du, was an der App anders sein soll. Claude Sonnet schreibt die Änderung, du siehst sie dir in der Vorschau an und übernimmst sie. Eine Änderung kostet grob 10 bis 20 Cent.")];
+    if (aiSource === "claude") { body.push(P("Das geht nur in der Web-App auf GitHub, nicht hier in der Claude-Version.")); return k("edit", "App anpassen", "Nur in der Web-App", ...body); }
+    if (!repo) { body.push(P("Das geht nur, wenn die App von GitHub Pages geladen wird.")); return k("edit", "App anpassen", "Nur in der Web-App", ...body); }
+    if (!ai) body.push(P("Richte zuerst oben den KI-Coach mit deinem API-Schlüssel ein."));
+    // GitHub token
+    const tokIn = h("input", { type: "password", id: "gh-token", class: "key-in", autocomplete: "off", spellcheck: "false", placeholder: ghToken() ? "Gespeichert. Zum Ändern neu einfügen." : "github_pat_…", "aria-label": "GitHub-Schlüssel" });
+    body.push(h("details", { class: "mode-info", "data-id": "ghsetup", open: !ghToken() || null }, h("summary", { text: ghToken() ? "GitHub verbunden" : "Einmalig: GitHub-Schlüssel eintragen" }),
+      h("ol", { class: "steps-list" },
+        h("li", {}, "Öffne ", h("a", { href: "https://github.com/settings/personal-access-tokens/new", target: "_blank", rel: "noopener", text: "github.com → neuer Fine-grained Token" }), "."),
+        h("li", { text: `Name zum Beispiel „TUT100-App“, Ablauf nach Wunsch. Bei „Repository access“ wählst du „Only select repositories“ und nur ${repo.repo}.` }),
+        h("li", { text: "Unter „Permissions“ → „Repository permissions“ setzt du „Contents“ auf „Read and write“. Sonst nichts." }),
+        h("li", { text: "Erstellen, kopieren, unten einfügen und speichern." })),
+      tokIn,
+      h("div", { class: "btn-row" },
+        h("button", { class: "ghost-btn", type: "button", onclick: () => { const v = $("#gh-token").value.trim(); if (!/^(github_pat_|ghp_)/.test(v)) { ED.msg = "Das sieht nicht wie ein GitHub-Schlüssel aus. Er beginnt mit „github_pat_“."; render(); return; } try { localStorage.setItem(GH_TOKEN_LS, v); } catch (e) {} ED.msg = "GitHub-Schlüssel gespeichert."; render(); }, text: "GitHub-Schlüssel speichern" }),
+        ghToken() ? h("button", { class: "danger", type: "button", onclick: () => { try { localStorage.removeItem(GH_TOKEN_LS); } catch (e) {} ED.msg = "GitHub-Schlüssel entfernt."; render(); }, text: "GitHub-Schlüssel entfernen" }) : null)));
+    if (ai && ghToken()) {
+      const ta = h("textarea", { class: "backup ask", id: "edit-req", placeholder: "Zum Beispiel: Zeig auf der Startseite oben, wie viele Trainings ich diesen Monat gemacht habe." });
+      ta.value = ED.request; ta.addEventListener("input", () => { ED.request = ta.value; });
+      body.push(ta, h("button", { class: "main-btn", type: "button", disabled: ED.busy || null, onclick: () => proposeChange(ED.request), text: "Änderung vorschlagen lassen" }));
+    }
+    if (ED.step) body.push(h("p", { class: "thinking", text: ED.step }));
+    if (ED.proposal) {
+      const Pp = ED.proposal;
+      body.push(h("div", { class: "mini" }, h("b", { text: "Vorschlag" }), h("span", { text: Pp.summary }),
+        Pp.warnings.length ? h("ul", {}, Pp.warnings.map(w => h("li", { text: w }))) : null,
+        h("span", { class: "small", text: `${Pp.edits.length} ${Pp.edits.length === 1 ? "Stelle" : "Stellen"} im Code geändert. Der Code wurde geprüft und ist fehlerfrei lesbar.` })),
+        h("button", { class: "ghost-btn", type: "button", onclick: () => { ED.preview = true; render(); }, text: "Vorschau ansehen" }),
+        h("button", { class: "main-btn", type: "button", disabled: ED.busy || null, onclick: applyChange, text: "Übernehmen" }),
+        h("button", { class: "text-btn", type: "button", onclick: () => { ED.proposal = null; ED.msg = "Verworfen."; render(); }, text: "Verwerfen" }));
+    }
+    if (ED.msg) body.push(h("p", { class: "small", text: ED.msg }));
+    if (last) body.push(h("div", { class: "mini" }, h("b", { text: "Letzte Änderung" }), h("span", { text: last.summary }), h("span", { class: "small", text: new Date(last.at).toLocaleString("de-DE") }),
+      h("button", { class: "danger", type: "button", disabled: ED.busy || null, onclick: undoChange, text: "Rückgängig machen" })));
+    body.push(h("button", { class: "ghost-btn", type: "button", onclick: () => location.reload(), text: "App neu laden" }));
+    const sec = k("edit", "App anpassen", ghToken() && ai ? "Wünsch dir eine Änderung" : "Einmal GitHub verbinden", ...body);
+    return sec;
+  }
+  function previewOverlay() {
+    if (!ED.preview || !ED.proposal) return null;
+    const frame = h("iframe", { class: "preview-frame", sandbox: "allow-scripts", title: "Vorschau der geänderten App" });
+    frame.srcdoc = ED.proposal.after;
+    return h("div", { class: "preview" }, h("div", { class: "preview-bar" }, h("b", { text: "Vorschau" }), h("span", { class: "small", text: "Ohne deine Daten" }),
+      h("button", { class: "add-set", type: "button", onclick: () => { ED.preview = false; render(); }, text: "Schließen" })), frame);
+  }
+
   // ---- smart: little aches the user reports, and which exercises they touch ----
   const NIGGLES = {
     hand: { name: "Handgelenk", ex: ["push", "dips", "pike", "hspu", "plank", "wallhs"], tip: "Dein Handgelenk hat gezwickt. Mach Liegestütze an den Dip-Griffen der Bullbar oder auf den Fäusten, dann bleibt das Handgelenk gerade. Wird es in ein paar Tagen nicht besser, lass Liegestütze eine Woche weg und trainiere stattdessen Rudern." },
@@ -681,6 +820,7 @@ details.k > summary span { font-size: 13.5px; color: var(--muted); }
     main.replaceChildren(builders[tab]());
     openDetails.forEach(id => { const d = document.querySelector(`details[data-id="${id}"]`); if (d) d.open = true; });
     document.querySelectorAll(".tabbar a").forEach(a => a.setAttribute("aria-current", a.dataset.tab === tab ? "page" : "false"));
+    $("#overlay").replaceChildren(...[previewOverlay()].filter(Boolean));
     $("#tab-training-lbl").classList.toggle("live", draftActive() && tab !== "training");
     $("#clock").hidden = !(tab === "training" && stage().n > 0 && D.mode && !D.finishing);
     tickClock();
@@ -1159,6 +1299,7 @@ details.k > summary span { font-size: 13.5px; color: var(--muted); }
       if (openSetup) { setup.open = true; openSetup = false; }
       v.append(setup);
     }
+    v.append(editSection());
     const prof = h("textarea", { class: "backup ask", id: "profile-in", "aria-label": "Über dich", placeholder: "Zum Beispiel: Diagnosen, frühere Verletzungen, Sportarten von früher, worauf dein Körper empfindlich reagiert." });
     prof.value = S.meta.profile || "";
     v.append(k("profile", "Über dich", (S.meta.profile || "").trim() ? "Das weiß der Coach über deinen Körper" : "Noch leer",

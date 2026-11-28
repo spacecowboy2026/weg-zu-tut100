@@ -8,7 +8,15 @@ Persönliche Trainings-App für den Weg zum TUT100-Programm, als Web-App für de
 
 ## Ändern
 
-Die App-Datei liegt in `~/Desktop/Ruecken/TUT100-Programm/tut100-weg.html` (dieselbe Datei läuft auch als Claude-Artifact).
+**In der App:** *Wissen → App anpassen*. Claude Sonnet schlägt die Änderung vor, die App prüft den Code, zeigt eine Vorschau und schreibt `index.html` direkt ins Repo (eigener GitHub-Schlüssel mit „Contents: Read and write“ nur für dieses Repo). Die letzte Änderung lässt sich dort rückgängig machen.
+
+**Am Mac:** `index.html` im Repo ist die Hauptdatei, weil die App sich selbst ändern kann. Deshalb immer zuerst die Änderungen aus der App holen:
+
+```
+python3 build.py --from-repo
+```
+
+Das aktualisiert `~/Desktop/Ruecken/TUT100-Programm/tut100-weg.html` (dieselbe Datei läuft als Claude-Artifact). Dann dort ändern und:
 
 ```
 python3 build.py
