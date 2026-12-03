@@ -114,6 +114,7 @@ a { color: var(--accent); }
 .week i.s-hold { background: var(--hold); border-color: var(--hold); }
 .week i.s-stop { background: var(--stop); border-color: var(--stop); }
 .week i.s-walk { background: var(--accent); border-color: var(--accent); }
+.week i.s-sick { background: var(--muted); border-color: var(--muted); }
 .week .today { color: var(--ink); font-weight: 700; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; color: var(--muted); }
 .legend span { display: inline-flex; gap: 6px; align-items: center; }
@@ -543,7 +544,7 @@ details.k > summary span { font-size: 13.5px; color: var(--muted); }
   const RULES = "Programm: TUT100-Methode von Dave Saric (nur Körpergewicht, Time Under Tension). TUTinfinite20 = 20-Min.-Zirkel, 3x/Woche. TUT50 = 1 Übung, 50 langsame Wdh. in 20-30 Min.; schafft man 50 in unter 25 Min., wird jede Wdh. 1 Sek. langsamer (bis 5 s). TUT100 = 100 Wdh. in 45-60 Min. Angepasst an den Rücken des Nutzers in Stufen: 0 Startwerte, 1 Anfänger (Liegestütze erhöht, Kniebeuge auf Stuhl, Australian Rows, Chin-Up-Negatives, kurze Planks), 2 Grundlage, 3 Beugung unter leichter Last (Box Pistol, Knieheben im Stütz), 4 volles TUT100 mit Pistol Squats und Knie-zur-Brust-Crunches. Regeln: Bei Bauch und Beinen 2 Wdh. vor dem Versagen aufhören. Keine Beugung unter Last vor Stufe 3. Rücken-Check am Morgen danach (gut / steif / schlechter) steuert die Steigerung. Pausen nach Dave: höchstens 30 s zwischen den Sätzen; schwerer wird es über langsameres Tempo, nicht über längere Pausen. Ausnahme für den Rücken: Übungen für Rumpf und Beine bekommen 45 s, und nach einem Satz unter 3 Wdh. gibt es 45 s. Ausrüstung: Bullbar 2.0 EXT mit Klimmzugstange (200-240 cm) und Dip-Griffen (37-95 cm).";
   function sessionLine(s) {
     const sets = Object.entries(s.sets || {}).map(([k, a]) => `${EX[k]?.name || k}: ${a.join("/")}`).join("; ") || Object.entries(s.exercises || {}).map(([k, v]) => `${EX[k]?.name || k}: ${v}`).join("; ");
-    return `${s.date} · Stufe ${s.stage} · ${MODES[s.mode]?.name || "Zirkel"}${s.focus ? " · " + (EX[s.focus]?.name || s.focus) : ""} · ${s.minutes || "?"} Min.${s.tempo ? " · Tempo " + s.tempo + " s" : ""} · Sätze ${sets} · Rücken beim Training ${{ 0: "nichts", 3: "leicht", 6: "deutlich", 9: "stark" }[s.pain] ?? "?"} · Gezwickt: ${(s.niggles || []).map(n => NIGGLES[n]?.name || n).join(", ") || "nichts"} · Rücken-Check am Morgen danach: ${s.check ? CHECK[s.check][0] : "noch offen"}`;
+    return `${s.date} · Stufe ${s.stage} · ${s.sick ? "Krank, kein Training" : MODES[s.mode]?.name || "Zirkel"}${s.focus ? " · " + (EX[s.focus]?.name || s.focus) : ""} · ${s.minutes || "?"} Min.${s.tempo ? " · Tempo " + s.tempo + " s" : ""} · Sätze ${sets} · Rücken beim Training ${{ 0: "nichts", 3: "leicht", 6: "deutlich", 9: "stark" }[s.pain] ?? "?"} · Gezwickt: ${(s.niggles || []).map(n => NIGGLES[n]?.name || n).join(", ") || "nichts"} · Rücken-Check am Morgen danach: ${s.check ? CHECK[s.check][0] : "noch offen"}`;
   }
   function contextText() {
     const ss = sessions().slice(-12);
@@ -805,7 +806,10 @@ ${html}`;
         if (cmp.length) out.lines.push("Im Vergleich zum letzten Zirkel: " + cmp.join(", ") + ".");
       }
     }
-    if (s.mode === "walk") {
+    if (s.sick) {
+      out.title = "Krankheitstag eingetragen";
+      out.lines.push("Gute Besserung. Der Tag zählt als Einheit dieser Woche. Komm erst zurück, wenn du dich wieder fit fühlst, und fang dann mit leichteren Sätzen an.");
+    } else if (s.mode === "walk") {
       out.title = "Gehen eingetragen";
       out.lines.push(`${m} ${m === 1 ? "Minute" : "Minuten"} Gehen zählen als Einheit dieser Woche.`);
       out.lines.push("Bei Muskelkater ist Gehen eine gute Wahl: Es bringt die Durchblutung in Schwung und belastet den Rücken kaum. Sobald der Muskelkater nachlässt, machst du mit dem nächsten Training weiter.");
@@ -953,7 +957,7 @@ ${html}`;
     }
 
     // week
-    const walkToday = sessions().filter(s => s.mode === "walk" && s.date === today());
+    const walkToday = sessions().filter(s => s.mode === "walk" && !s.sick && s.date === today());
     v.append(h("div", { class: "card" }, h("h2", { text: "Heute gehen statt trainieren" }),
       h("p", { class: "small", text: "Bei starkem Muskelkater ist Gehen eine gute Wahl. Trag ein, wie lange du gegangen bist. Das zählt als Einheit dieser Woche." }),
       h("div", { style: "display:flex;align-items:center;gap:10px" }, stepper("walk-min", () => walkMin, val => { walkMin = Math.max(1, Math.min(600, val)); }, 5, "Minuten gegangen"), h("span", { class: "unit", text: "Min." })),
@@ -963,12 +967,20 @@ ${html}`;
         try { await put("sessions", id, { id, date: today(), stage: stage().n, mode: "walk", focus: null, sets: {}, exercises: {}, minutes: walkMin, tempo: null, pain: null, niggles: [], check: null, created: new Date().toISOString() }); flash("Gehen eingetragen"); }
         catch (e) { flash("Nicht gespeichert"); }
       }, text: "Gehen eintragen" })));
-    const mon = weekStart(); const rank = { stop: 4, hold: 3, open: 2, go: 1, walk: 0 }; const byDay = {};
-    sessions().forEach(s => { const k = s.mode === "walk" ? "walk" : s.check || "open"; if (!byDay[s.date] || rank[k] > rank[byDay[s.date]]) byDay[s.date] = k; });
+    const sickToday = sessions().some(s => s.sick && s.date === today());
+    v.append(h("div", { class: "card" }, h("h2", { text: "Krank? Heute ausfallen lassen" }),
+      h("p", { class: "small", text: "Wenn du krank bist, ist Pause die richtige Entscheidung. Der Tag zählt trotzdem als Einheit dieser Woche, damit dein Wochenziel nicht darunter leidet. Ein Rücken-Check ist für diesen Tag nicht nötig." }),
+      h("button", { class: "ghost-btn", type: "button", disabled: sickToday || null, onclick: async () => {
+        const id = uid("s");
+        try { await put("sessions", id, { id, date: today(), stage: stage().n, mode: "walk", sick: true, focus: null, sets: {}, exercises: {}, minutes: 0, tempo: null, pain: null, niggles: [], check: null, created: new Date().toISOString() }); flash("Krankheitstag eingetragen"); }
+        catch (e) { flash("Nicht gespeichert"); }
+      }, text: sickToday ? "Heute schon als krank eingetragen" : "Heute krank eintragen" })));
+    const mon = weekStart(); const rank = { stop: 4, hold: 3, open: 2, go: 1, walk: 0, sick: 0 }; const byDay = {};
+    sessions().forEach(s => { const k = s.sick ? "sick" : s.mode === "walk" ? "walk" : s.check || "open"; if (!byDay[s.date] || rank[k] > rank[byDay[s.date]]) byDay[s.date] = k; });
     v.append(h("div", { class: "card" }, h("h2", { text: "Diese Woche" }),
       h("div", { class: "week" }, Array.from({ length: 7 }, (_, i) => { const d = new Date(mon); d.setDate(mon.getDate() + i); const key = iso(d); const k = byDay[key];
         return h("div", { class: key === today() ? "today" : "" }, h("i", { class: k ? `s-${k}` : "" }), h("span", { text: d.toLocaleDateString("de-DE", { weekday: "short" }).replace(".", "") })); })),
-      h("div", { class: "legend" }, h("span", { style: "--c:var(--go)", text: "Rücken gut" }), h("span", { style: "--c:var(--hold)", text: "steif" }), h("span", { style: "--c:var(--stop)", text: "schlechter" }), h("span", { style: "--c:var(--ink)", text: "Check folgt morgen" }), h("span", { style: "--c:var(--accent)", text: "Gehen" }))));
+      h("div", { class: "legend" }, h("span", { style: "--c:var(--go)", text: "Rücken gut" }), h("span", { style: "--c:var(--hold)", text: "steif" }), h("span", { style: "--c:var(--stop)", text: "schlechter" }), h("span", { style: "--c:var(--ink)", text: "Check folgt morgen" }), h("span", { style: "--c:var(--accent)", text: "Gehen" }), h("span", { style: "--c:var(--muted)", text: "Krank" }))));
 
     // tip
     const T = TIPS[tipIdx % TIPS.length];
@@ -1157,10 +1169,10 @@ ${html}`;
     if (ss.length) {
       const list = h("div", { class: "list" });
       [...ss].reverse().slice(0, 40).forEach(s => {
-        const c = s.mode === "walk" ? ["Gehen", "var(--accent)"] : s.check ? CHECK[s.check] : ["Check offen", "var(--muted)"];
-        const what = s.mode === "walk" ? "Gehen" : s.mode === "tut20" || !s.mode ? "Zirkel" : `${MODES[s.mode].name}: ${EX[s.focus]?.name || ""}`;
+        const c = s.sick ? ["Krank", "var(--muted)"] : s.mode === "walk" ? ["Gehen", "var(--accent)"] : s.check ? CHECK[s.check] : ["Check offen", "var(--muted)"];
+        const what = s.sick ? "Krank" : s.mode === "walk" ? "Gehen" : s.mode === "tut20" || !s.mode ? "Zirkel" : `${MODES[s.mode].name}: ${EX[s.focus]?.name || ""}`;
         list.append(h("button", { class: "li", type: "button", "aria-expanded": String(openSession === s.id), onclick: () => { openSession = openSession === s.id ? null : s.id; delAsk = null; render(); } },
-          h("div", {}, h("div", { class: "t", text: `${dShort(s.date)} · ${what}` }), h("div", { class: "s", text: s.mode === "walk" ? `${s.minutes} ${Number(s.minutes) === 1 ? "Minute" : "Minuten"} gegangen` : `${sessionTotal(s)} ${s.focus && EX[s.focus] ? EX[s.focus].unit : "Wdh. und Sek."}${s.minutes ? ` in ${s.minutes} Minuten` : ""}` })),
+          h("div", {}, h("div", { class: "t", text: `${dShort(s.date)} · ${what}` }), h("div", { class: "s", text: s.sick ? "Pause wegen Krankheit" : s.mode === "walk" ? `${s.minutes} ${Number(s.minutes) === 1 ? "Minute" : "Minuten"} gegangen` : `${sessionTotal(s)} ${s.focus && EX[s.focus] ? EX[s.focus].unit : "Wdh. und Sek."}${s.minutes ? ` in ${s.minutes} Minuten` : ""}` })),
           h("span", { class: "pill", style: `--c:${c[1]}`, text: c[0] })));
         if (openSession === s.id) {
           const det = h("div", { class: "detail" });
